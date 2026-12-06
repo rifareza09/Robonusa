@@ -9,7 +9,9 @@ import * as Blockly from 'blockly';
 import type {
   LocalProjectFile,
   BlocklyWorkspaceData,
+  CharacterId,
 } from '../types/robokreasi';
+import { VALID_CHARACTERS } from '../components/simulator/characters';
 import {
   PROJECT_FORMAT,
   PROJECT_VERSION,
@@ -33,7 +35,8 @@ const VALID_BLOCK_TYPES = new Set<string>([
  */
 export function exportProjectAsJSON(
   workspace: Blockly.Workspace,
-  projectName: string
+  projectName: string,
+  character?: CharacterId
 ): void {
   const workspaceData = Blockly.serialization.workspaces.save(workspace) as BlocklyWorkspaceData;
 
@@ -41,6 +44,7 @@ export function exportProjectAsJSON(
     format: PROJECT_FORMAT,
     version: PROJECT_VERSION,
     projectName: sanitizeProjectName(projectName),
+    ...(character ? { character } : {}),
     workspace: workspaceData,
     savedAt: new Date().toISOString(),
   };
@@ -64,6 +68,7 @@ export function exportProjectAsJSON(
 export interface ImportResult {
   success: boolean;
   projectName?: string;
+  character?: CharacterId;
   error?: string;
 }
 
@@ -148,7 +153,11 @@ export function importProjectFromSelectedFile(
       workspace.clear();
       const sanitized = sanitizeWorkspaceData(project.workspace);
       Blockly.serialization.workspaces.load(sanitized, workspace);
-      onResult({ success: true, projectName: project.projectName });
+      const validCharacter =
+        project.character && VALID_CHARACTERS.includes(project.character)
+          ? project.character
+          : undefined;
+      onResult({ success: true, projectName: project.projectName, character: validCharacter });
     } catch (err) {
       onResult({
         success: false,

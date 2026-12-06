@@ -272,4 +272,22 @@ describe('RobotSimulator — gerakan horizontal & tampilan kostum', () => {
     sim.aturUkuran(500);
     expect(sim.getState().robot.size).toBe(300);
   });
+
+  it('aturKarakter dapat mengganti karakter antara Robo dan Bambang serta mempertahankannya saat reset', () => {
+    const sim = new RobotSimulator(createDefaultArena(), () => {});
+    expect(sim.getState().robot.character).toBe('robo');
+
+    sim.aturKarakter('bambang');
+    expect(sim.getState().robot.character).toBe('bambang');
+
+    // Reset tidak boleh menghilangkan karakter Bambang yang dipilih pengguna
+    sim.aturUkuran(150);
+    sim.reset();
+    expect(sim.getState().robot.character).toBe('bambang');
+    expect(sim.getState().robot.size).toBe(100);
+
+    // Fallback aman jika karakter tidak dikenal
+    sim.aturKarakter('karakter_asing');
+    expect(sim.getState().robot.character).toBe('robo');
+  });
 });

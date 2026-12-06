@@ -6,7 +6,8 @@
  * Satuan: pixel (1 langkah = PIXELS_PER_STEP pixel)
  */
 
-import type { RobotState, ArenaState, Obstacle, Line, SimulatorLog, ArenaMode } from '../../types/robokreasi';
+import type { RobotState, ArenaState, Obstacle, Line, SimulatorLog, ArenaMode, CharacterId, CostumeId } from '../../types/robokreasi';
+import { CHARACTERS, VALID_CHARACTERS, VALID_COSTUMES } from './characters';
 
 // ─── Konstanta Fisika ─────────────────────────────────────────────────────────
 
@@ -156,6 +157,7 @@ export class RobotSimulator {
         angle: 0,
         speed: 5,
         isMoving: false,
+        character: 'robo',
         costume: 'default',
         size: 100,
       },
@@ -171,7 +173,7 @@ export class RobotSimulator {
     return this.state;
   }
 
-  /** Reset posisi robot dan state simulator */
+  /** Reset posisi robot dan state simulator (tetap mempertahankan karakter aktif) */
   reset() {
     this.state = {
       ...this.state,
@@ -181,6 +183,7 @@ export class RobotSimulator {
         angle: 0,
         speed: 5,
         isMoving: false,
+        character: this.state.robot.character ?? 'robo',
         costume: 'default',
         size: 100,
       },
@@ -355,24 +358,38 @@ export class RobotSimulator {
     this.emitUpdate();
   }
 
+  /** Mengubah karakter aktif di panggung simulator (misal: 'robo' atau 'bambang') */
+  aturKarakter(karakter: string): void {
+    const selected: CharacterId = VALID_CHARACTERS.includes(karakter as CharacterId)
+      ? (karakter as CharacterId)
+      : 'robo';
+    const charName = CHARACTERS[selected].name;
+    this.state = {
+      ...this.state,
+      robot: { ...this.state.robot, character: selected },
+    };
+    this.addLog(`✨ Karakter diganti ke: ${charName}`, 'info');
+    this.emitUpdate();
+  }
+
   /** Ganti pose / kostum karakter robot */
   aturKostum(kostum: string): void {
-    const validCostumes = ['default', 'walk_right', 'walk_left', 'mouth_open', 'active'];
-    const selected = validCostumes.includes(kostum) ? (kostum as NonNullable<RobotState['costume']>) : 'default';
+    const selected: CostumeId = VALID_COSTUMES.includes(kostum as CostumeId)
+      ? (kostum as CostumeId)
+      : 'default';
     this.state = {
       ...this.state,
       robot: { ...this.state.robot, costume: selected },
     };
-    this.addLog(`🎭 Ganti pose robot ke: ${selected}`, 'info');
+    this.addLog(`🎭 Ganti pose karakter ke: ${selected}`, 'info');
     this.emitUpdate();
   }
 
   /** Berganti ke pose karakter robot berikutnya secara siklus */
   gantiKostumBerikutnya(): void {
-    const order: Array<NonNullable<RobotState['costume']>> = ['default', 'walk_right', 'walk_left', 'mouth_open', 'active'];
     const current = this.state.robot.costume || 'default';
-    const nextIdx = (order.indexOf(current) + 1) % order.length;
-    const nextPose = order[nextIdx];
+    const nextIdx = (VALID_COSTUMES.indexOf(current) + 1) % VALID_COSTUMES.length;
+    const nextPose = VALID_COSTUMES[nextIdx];
     this.state = {
       ...this.state,
       robot: { ...this.state.robot, costume: nextPose },

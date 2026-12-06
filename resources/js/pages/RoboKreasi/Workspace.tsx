@@ -101,6 +101,7 @@ const Workspace: React.FC<WorkspacePageProps> = ({
     runProgram,
     stopProgram,
     resetSimulator,
+    setCharacter,
     setCostume,
     setSize,
   } = useSimulator();
@@ -129,13 +130,13 @@ const Workspace: React.FC<WorkspacePageProps> = ({
       return;
     }
     try {
-      exportProjectAsJSON(workspace, name);
+      exportProjectAsJSON(workspace, name, simulatorState.robot.character);
       setIsSavedLocally(true);
       showNotification(`✅ Proyek "${name}" berhasil diunduh ke komputer!`);
     } catch {
       showNotification('❌ Gagal menyimpan proyek. Silakan coba lagi.');
     }
-  }, [workspace, showNotification]);
+  }, [workspace, simulatorState.robot.character, showNotification]);
 
   const handleFileImport = useCallback((file: File) => {
     if (!workspace) {
@@ -145,14 +146,15 @@ const Workspace: React.FC<WorkspacePageProps> = ({
     importProjectFromSelectedFile(file, workspace, (result) => {
       if (result.success) {
         if (result.projectName) setProjectName(result.projectName);
-        setIsSavedLocally(true);
         resetSimulator();
+        if (result.character) setCharacter(result.character);
+        setIsSavedLocally(true);
         showNotification(`✅ Proyek "${result.projectName ?? 'Proyek'}" berhasil dibuka!`);
       } else {
         showNotification(result.error ?? '❌ Gagal membuka berkas.');
       }
     });
-  }, [workspace, resetSimulator, showNotification]);
+  }, [workspace, resetSimulator, setCharacter, showNotification]);
 
   const handleLoadExample = useCallback((project: ExampleProject) => {
     if (!workspace) {
@@ -457,6 +459,7 @@ const Workspace: React.FC<WorkspacePageProps> = ({
                     onRun={handleRun}
                     onStop={stopProgram}
                     onReset={resetSimulator}
+                    onCharacterChange={setCharacter}
                     onCostumeChange={setCostume}
                     onSizeChange={setSize}
                     onToggleCodeViewer={handleToggleCodeViewer}

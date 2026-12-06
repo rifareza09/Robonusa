@@ -204,6 +204,9 @@ export class ProgramRuntime {
       aturKecepatan: (kecepatan: number) => {
         api.aturKecepatan(kecepatan);
       },
+      aturKarakter: (karakter: string) => {
+        api.aturKarakter?.(karakter);
+      },
       aturKostum: (kostum: string) => {
         api.aturKostum(kostum);
       },

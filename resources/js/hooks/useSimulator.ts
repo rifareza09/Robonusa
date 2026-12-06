@@ -12,7 +12,7 @@ import {
   SimulationState,
 } from '../components/simulator/robotSimulator';
 import { ProgramRuntime } from '../lib/programRuntime';
-import type { ProgramStatus, SimulatorState, ArenaState, ArenaMode } from '../types/robokreasi';
+import type { ProgramStatus, SimulatorState, ArenaState, ArenaMode, CharacterId, CostumeId } from '../types/robokreasi';
 
 // ─── State awal ───────────────────────────────────────────────────────────────
 
@@ -24,6 +24,9 @@ function createInitialState(arena: ArenaState): SimulatorState {
       angle: 0,
       speed: 5,
       isMoving: false,
+      character: 'robo',
+      costume: 'default',
+      size: 100,
     },
     arena,
     displayText: '',
@@ -45,7 +48,8 @@ export interface UseSimulatorReturn {
   runProgram: (code: string, topBlocks: string[], allBlockTypes: string[]) => Promise<void>;
   stopProgram: () => void;
   resetSimulator: () => void;
-  setCostume: (costume: NonNullable<SimulatorState['robot']['costume']>) => void;
+  setCharacter: (character: CharacterId) => void;
+  setCostume: (costume: CostumeId) => void;
   setSize: (size: number) => void;
 }
 
@@ -96,6 +100,7 @@ export function useSimulator(): UseSimulatorReturn {
       geserKiri: (l) => sim.geserKiri(l),
       berhenti: () => sim.berhenti(),
       aturKecepatan: (k) => sim.aturKecepatan(k),
+      aturKarakter: (k) => sim.aturKarakter(k),
       aturKostum: (c) => sim.aturKostum(c),
       gantiKostumBerikutnya: () => sim.gantiKostumBerikutnya(),
       ubahUkuran: (p) => sim.ubahUkuran(p),
@@ -160,7 +165,11 @@ export function useSimulator(): UseSimulatorReturn {
     setErrorMessage(null);
   }, []);
 
-  const setCostume = useCallback((costume: NonNullable<SimulatorState['robot']['costume']>) => {
+  const setCharacter = useCallback((character: CharacterId) => {
+    simulatorRef.current?.aturKarakter(character);
+  }, []);
+
+  const setCostume = useCallback((costume: CostumeId) => {
     simulatorRef.current?.aturKostum(costume);
   }, []);
 
@@ -178,6 +187,7 @@ export function useSimulator(): UseSimulatorReturn {
     runProgram,
     stopProgram,
     resetSimulator,
+    setCharacter,
     setCostume,
     setSize,
   };

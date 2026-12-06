@@ -86,6 +86,7 @@ export interface LocalProjectFile {
   format: typeof PROJECT_FORMAT;
   version: typeof PROJECT_VERSION;
   projectName: string;
+  character?: CharacterId;
   workspace: BlocklyWorkspaceData;
   savedAt?: string;  // ISO 8601 timestamp
 }
@@ -171,13 +172,17 @@ export type ProgramStatus = 'idle' | 'running' | 'stopped' | 'error' | 'finished
 
 // ─── Simulator State ──────────────────────────────────────────────────────────
 
+export type CharacterId = 'robo' | 'bambang';
+export type CostumeId = 'default' | 'walk_left' | 'walk_right' | 'mouth_open' | 'active';
+
 export interface RobotState {
   x: number;          // posisi X di arena (pixels)
   y: number;          // posisi Y di arena (pixels)
   angle: number;      // arah hadap dalam derajat (0 = atas, searah jarum jam)
   speed: number;      // kecepatan (1-10)
   isMoving: boolean;
-  costume?: 'default' | 'walk_left' | 'walk_right' | 'mouth_open' | 'active';
+  character?: CharacterId; // karakter aktif (default: 'robo')
+  costume?: CostumeId;
   size?: number;       // ukuran persen (default: 100)
 }
 
@@ -240,8 +245,9 @@ export interface SimulatorAPI {
   cekRintangan(): boolean;
   cekGaris(): boolean;
 
-  // Tampilan / Kostum & Ukuran
+  // Tampilan / Karakter, Kostum & Ukuran
   tampilkanTeks(teks: string): void;
+  aturKarakter?(karakter: string): void;
   aturKostum(kostum: string): void;
   gantiKostumBerikutnya(): void;
   ubahUkuran(perubahan: number): void;

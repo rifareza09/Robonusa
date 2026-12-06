@@ -254,4 +254,55 @@ describe('SimulatorCanvas', () => {
     fireEvent.click(resetBtn);
     expect(onReset).toHaveBeenCalledTimes(1);
   });
+
+  it('harus menampilkan pilihan karakter Robo dan Bambang dan memanggil onCharacterChange', () => {
+    const onCharacterChange = vi.fn();
+    render(
+      <SimulatorCanvas
+        state={dummyState}
+        programStatus="idle"
+        width={500}
+        height={400}
+        onCharacterChange={onCharacterChange}
+      />
+    );
+
+    const roboBtn = screen.getByRole('button', { name: 'Pilih karakter Robo' });
+    const bambangBtn = screen.getByRole('button', { name: 'Pilih karakter Bambang' });
+    expect(roboBtn).toBeInTheDocument();
+    expect(bambangBtn).toBeInTheDocument();
+    expect(roboBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(bambangBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(bambangBtn);
+    expect(onCharacterChange).toHaveBeenCalledWith('bambang');
+  });
+
+  it('harus merender sprite dan pose Bambang saat karakter bambang aktif', () => {
+    const bambangState: SimulatorState = {
+      ...dummyState,
+      robot: {
+        ...dummyState.robot,
+        character: 'bambang',
+        costume: 'walk_right',
+      },
+    };
+    const { container } = render(
+      <SimulatorCanvas
+        state={bambangState}
+        programStatus="idle"
+        width={500}
+        height={400}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'Pilih karakter Bambang' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Karakter Bambang' })).toBeInTheDocument();
+    const stageImage = container.querySelector('svg image');
+    expect(stageImage?.getAttribute('href')).toBe('/images/bambang/pose_walk_right.png');
+    expect(screen.getByAltText('Bambang - Kaget')).toHaveAttribute(
+      'src',
+      '/images/bambang/pose_mouth_open.png'
+    );
+  });
 });

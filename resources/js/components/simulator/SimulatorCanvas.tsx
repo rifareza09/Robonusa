@@ -4,7 +4,12 @@
  */
 
 import React, { useRef, useState } from 'react';
-import type { SimulatorState, ProgramStatus, ArenaMode } from '../../types/robokreasi';
+import type { SimulatorState, ProgramStatus, ArenaMode, CharacterId, CostumeId } from '../../types/robokreasi';
+import {
+  CHARACTER_LIST,
+  POSE_METADATA,
+  getCharacterDefinition,
+} from './characters';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -18,35 +23,13 @@ interface SimulatorCanvasProps {
   onRun?: () => void;
   onStop?: () => void;
   onReset?: () => void;
-  onCostumeChange?: (costume: NonNullable<SimulatorState['robot']['costume']>) => void;
+  onCharacterChange?: (character: CharacterId) => void;
+  onCostumeChange?: (costume: CostumeId) => void;
   onSizeChange?: (size: number) => void;
   onToggleCodeViewer?: () => void;
 }
 
-// ─── Konstanta & Pustaka Pose Karakter ────────────────────────────────────────
-
-const COSTUME_MAP: Record<string, string> = {
-  default: '/images/robot/pose_default.png',
-  walk_right: '/images/robot/pose_walk_right.png',
-  walk_left: '/images/robot/pose_walk_left.png',
-  mouth_open: '/images/robot/pose_mouth_open.png',
-  active: '/images/robot/pose_active.png',
-};
-
-const COSTUME_OPTIONS: Array<{
-  id: NonNullable<SimulatorState['robot']['costume']>;
-  label: string;
-  desc: string;
-  src: string;
-}> = [
-  { id: 'default', label: 'Berdiri', desc: 'Pose santai', src: '/images/robot/pose_default.png' },
-  { id: 'walk_right', label: 'Kanan', desc: 'Langkah kanan', src: '/images/robot/pose_walk_right.png' },
-  { id: 'walk_left', label: 'Kiri', desc: 'Langkah kiri', src: '/images/robot/pose_walk_left.png' },
-  { id: 'mouth_open', label: 'Kaget', desc: 'Mulut terbuka', src: '/images/robot/pose_mouth_open.png' },
-  { id: 'active', label: 'Lompat', desc: 'Lompat ceria', src: '/images/robot/pose_active.png' },
-];
-
-// ─── Komponen Sprite Robot ───────────────────────────────────────────────────
+// ─── Komponen Sprite Karakter ─────────────────────────────────────────────────
 
 const RobotSprite: React.FC<{
   x: number;
@@ -54,18 +37,20 @@ const RobotSprite: React.FC<{
   angle: number;
   isMoving: boolean;
   status: ProgramStatus;
+  character?: CharacterId;
   costume?: string;
   size?: number;
   onRobotClick?: () => void;
-}> = ({ x, y, angle, isMoving, status, costume = 'default', size = 100, onRobotClick }) => {
-  const currentCostume = COSTUME_MAP[costume] ? costume : 'default';
-  const spriteSrc = COSTUME_MAP[currentCostume] || COSTUME_MAP.default;
+}> = ({ x, y, angle, isMoving, status, character = 'robo', costume = 'default', size = 100, onRobotClick }) => {
+  const charDef = getCharacterDefinition(character);
+  const currentCostume = (costume in charDef.poses ? costume : 'default') as CostumeId;
+  const spriteSrc = charDef.poses[currentCostume] || charDef.poses.default;
 
-  const baseWidth = 56;
-  const baseHeight = 60;
   const scaleFactor = Math.max(0.3, Math.min(2.5, size / 100));
-  const spriteWidth = baseWidth * scaleFactor;
-  const spriteHeight = baseHeight * scaleFactor;
+  const spriteWidth = charDef.baseWidth * scaleFactor;
+  const spriteHeight = charDef.baseHeight * scaleFactor;
+  const ringRadius = Math.max(spriteWidth, spriteHeight) / 1.7;
+  const shadowRx = spriteWidth / (charDef.id === 'bambang' ? 3.4 : 2.6);
 
   return (
     <g
@@ -74,14 +59,15 @@ const RobotSprite: React.FC<{
       className="cursor-pointer select-none"
       role="button"
       tabIndex={0}
+      aria-label={`Karakter ${charDef.name}`}
     >
-      <title>Karakter Robot RoboNusa</title>
+      <title>Karakter {charDef.name}</title>
 
       {/* Bayangan Karakter di Lantai Panggung */}
       <ellipse
         cx={0}
         cy={spriteHeight / 2 - 2}
-        rx={spriteWidth / 2.6}
+        rx={shadowRx}
         ry={Math.max(3, 6 * scaleFactor)}
         fill="rgba(0, 0, 0, 0.12)"
       />
@@ -98,7 +84,7 @@ const RobotSprite: React.FC<{
           <circle
             cx={0}
             cy={0}
-            r={spriteWidth / 1.6}
+            r={ringRadius}
             fill="none"
             stroke="#EF4444"
             strokeWidth={2.5}
@@ -110,7 +96,7 @@ const RobotSprite: React.FC<{
           <circle
             cx={0}
             cy={0}
-            r={spriteWidth / 1.6}
+            r={ringRadius}
             fill="none"
             stroke="#10B981"
             strokeWidth={2}
@@ -128,15 +114,17 @@ const RobotSprite: React.FC<{
           preserveAspectRatio="xMidYMid meet"
         />
 
-        {/* Titik Sensor Halus pada Antena */}
-        <circle
-          cx={0}
-          cy={-spriteHeight / 2 + 2}
-          r={Math.max(2, 3 * scaleFactor)}
-          fill={isMoving ? '#10B981' : '#6366F1'}
-          stroke="#FFFFFF"
-          strokeWidth={1.5}
-        />
+        {/* Titik Sensor Halus pada Antena (Khusus karakter Robot) */}
+        {charDef.showAntennaIndicator && (
+          <circle
+            cx={0}
+            cy={-spriteHeight / 2 + 2}
+            r={Math.max(2, 3 * scaleFactor)}
+            fill={isMoving ? '#10B981' : '#6366F1'}
+            stroke="#FFFFFF"
+            strokeWidth={1.5}
+          />
+        )}
       </g>
     </g>
   );
@@ -204,6 +192,7 @@ export const SimulatorCanvas: React.FC<SimulatorCanvasProps> = ({
   onRun,
   onStop,
   onReset,
+  onCharacterChange,
   onCostumeChange,
   onSizeChange,
   onToggleCodeViewer,
@@ -213,6 +202,7 @@ export const SimulatorCanvas: React.FC<SimulatorCanvasProps> = ({
   const [showGrid, setShowGrid] = useState(true);
 
   const isRunning = programStatus === 'running';
+  const activeCharacter = getCharacterDefinition(state.robot.character);
   const activeCostume = state.robot.costume || 'default';
   const currentSize = state.robot.size ?? 100;
 
@@ -251,7 +241,7 @@ export const SimulatorCanvas: React.FC<SimulatorCanvasProps> = ({
       {/* Screen-reader status label untuk aksesibilitas */}
       <span className="sr-only" aria-live="polite">{statusLabel}</span>
 
-      <div className="p-3.5 flex-1 flex flex-col gap-3 overflow-y-auto">
+      <div className="p-3 flex-1 flex flex-col gap-2.5 overflow-y-auto">
         {/* ─── Kanvas Panggung dengan Koordinat Rulers ─────────────────── */}
         <div className="flex flex-col bg-white rounded-xl border border-gray-300 overflow-hidden shadow-2xs">
           <div className="flex">
@@ -325,13 +315,14 @@ export const SimulatorCanvas: React.FC<SimulatorCanvasProps> = ({
                   />
                 ))}
 
-                {/* Karakter Robot */}
+                {/* Karakter Aktif (Robo / Bambang) */}
                 <RobotSprite
                   x={state.robot.x}
                   y={state.robot.y}
                   angle={state.robot.angle}
                   isMoving={state.robot.isMoving}
                   status={programStatus}
+                  character={activeCharacter.id}
                   costume={state.robot.costume}
                   size={state.robot.size}
                   onRobotClick={isRunning ? onStop : onRun}
@@ -464,56 +455,98 @@ export const SimulatorCanvas: React.FC<SimulatorCanvasProps> = ({
           </div>
         </div>
 
-        {/* ─── Pilihan Pose & Skala Karakter Ringkas ───────────────────── */}
-        <div className="flex items-center justify-between p-2.5 bg-gray-50/80 rounded-xl border border-gray-200 gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold text-gray-700 mr-1">Pose:</span>
-            {COSTUME_OPTIONS.map((c) => {
-              const isActive = activeCostume === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => onCostumeChange?.(c.id)}
-                  className={`w-7 h-7 rounded-lg border flex items-center justify-center p-0.5 transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-white border-blue-500 shadow-2xs ring-1 ring-blue-400'
-                      : 'bg-white/60 hover:bg-white border-gray-200'
-                  }`}
-                  title={`${c.label} (${c.desc})`}
-                >
-                  <img src={c.src} alt={c.label} className="w-5 h-5 object-contain" />
-                </button>
-              );
-            })}
+        {/* ─── Pengaturan Karakter, Pose & Skala Karakter ──────────────── */}
+        <div className="bg-gray-50/80 rounded-xl border border-gray-200 divide-y divide-gray-200/80">
+          {/* Baris 1: Pilihan Karakter (Robo / Bambang) */}
+          <div className="flex items-center justify-between px-3 py-2 gap-2">
+            <span className="text-[11px] font-bold text-gray-700 flex-shrink-0">
+              Karakter:
+            </span>
+            <div className="flex items-center gap-1.5 flex-1 flex-wrap">
+              {CHARACTER_LIST.map((char) => {
+                const isSelected = activeCharacter.id === char.id;
+                return (
+                  <button
+                    key={char.id}
+                    id={`btn-character-${char.id}`}
+                    type="button"
+                    onClick={() => onCharacterChange?.(char.id)}
+                    aria-pressed={isSelected}
+                    aria-label={`Pilih karakter ${char.name}`}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-white border-emerald-500 text-emerald-700 shadow-2xs ring-1 ring-emerald-400'
+                        : 'bg-white/60 hover:bg-white border-gray-200 text-gray-700'
+                    }`}
+                    title={`Pilih karakter ${char.name} (${char.subtitle})`}
+                  >
+                    <img
+                      src={char.poses.default}
+                      alt={char.name}
+                      className="w-5 h-5 object-contain"
+                    />
+                    <span>{char.name}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Stepper Ukuran Karakter */}
-          <div className="flex items-center gap-1 text-xs">
-            <button
-              type="button"
-              onClick={() => onSizeChange?.(Math.max(20, currentSize - 10))}
-              className="w-5 h-5 rounded bg-white hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold flex items-center justify-center cursor-pointer"
-              title="Perkecil karakter"
-            >
-              −
-            </button>
-            <span className="font-semibold text-gray-800 text-[11px] min-w-[32px] text-center">
-              {currentSize}%
-            </span>
-            <button
-              type="button"
-              onClick={() => onSizeChange?.(Math.min(300, currentSize + 10))}
-              className="w-5 h-5 rounded bg-white hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold flex items-center justify-center cursor-pointer"
-              title="Perbesar karakter"
-            >
-              +
-            </button>
+          {/* Baris 2: Pilihan Pose & Skala Karakter */}
+          <div className="flex items-center justify-between px-3 py-2 gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-bold text-gray-700 mr-1">Pose:</span>
+              {POSE_METADATA.map((pose) => {
+                const isActive = activeCostume === pose.id;
+                return (
+                  <button
+                    key={pose.id}
+                    type="button"
+                    onClick={() => onCostumeChange?.(pose.id)}
+                    className={`w-7 h-7 rounded-lg border flex items-center justify-center p-0.5 transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-white border-blue-500 shadow-2xs ring-1 ring-blue-400'
+                        : 'bg-white/60 hover:bg-white border-gray-200'
+                    }`}
+                    title={`${pose.label} (${pose.desc})`}
+                  >
+                    <img
+                      src={activeCharacter.poses[pose.id]}
+                      alt={`${activeCharacter.name} - ${pose.label}`}
+                      className="w-5 h-5 object-contain"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Stepper Ukuran Karakter */}
+            <div className="flex items-center gap-1 text-xs">
+              <button
+                type="button"
+                onClick={() => onSizeChange?.(Math.max(20, currentSize - 10))}
+                className="w-5 h-5 rounded bg-white hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold flex items-center justify-center cursor-pointer"
+                title="Perkecil karakter"
+              >
+                −
+              </button>
+              <span className="font-semibold text-gray-800 text-[11px] min-w-[32px] text-center">
+                {currentSize}%
+              </span>
+              <button
+                type="button"
+                onClick={() => onSizeChange?.(Math.min(300, currentSize + 10))}
+                className="w-5 h-5 rounded bg-white hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold flex items-center justify-center cursor-pointer"
+                title="Perbesar karakter"
+              >
+                +
+              </button>
+            </div>
           </div>
         </div>
 
         {/* ─── Area Kosong Bawah Kanan: Tombol Kode Teks ────────────────── */}
-        <div className="flex-1 min-h-[48px] flex items-end justify-end">
+        <div className="flex-1 min-h-[40px] flex items-end justify-end">
           {onToggleCodeViewer && (
             <button
               id="btn-toggle-code"
