@@ -450,6 +450,199 @@ export function buildToolboxConfig(): Blockly.utils.toolbox.ToolboxDefinition {
           },
         ],
       },
+
+      // ── LEGO EV3 (Hijau Action EV3 #65A30D) ───────────────────────────────
+      {
+        kind: 'category',
+        id: 'cat_lego_ev',
+        name: 'LEGO EV3',
+        colour: COLORS.LEGO_EV,
+        contents: [
+          {
+            kind: 'label',
+            text: 'LEGO Mindstorms EV3',
+            'web-class': 'flyout-title',
+          },
+          {
+            kind: 'label',
+            text: 'Gerakkan motor EV3 via simulasi & USB',
+            'web-class': 'flyout-subtitle',
+          },
+          {
+            kind: 'sep',
+            gap: 12,
+          },
+          {
+            kind: 'block',
+            type: BLOCK_TYPES.EV_MOVE_FORWARD,
+            fields: {
+              LEFT_PORT: 'B',
+              RIGHT_PORT: 'C',
+            },
+            inputs: {
+              SPEED: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 50 },
+                },
+              },
+              SECONDS: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 1 },
+                },
+              },
+            },
+          },
+          {
+            kind: 'block',
+            type: BLOCK_TYPES.EV_MOVE_BACKWARD,
+            fields: {
+              LEFT_PORT: 'B',
+              RIGHT_PORT: 'C',
+            },
+            inputs: {
+              SPEED: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 50 },
+                },
+              },
+              SECONDS: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 1 },
+                },
+              },
+            },
+          },
+          {
+            kind: 'block',
+            type: BLOCK_TYPES.EV_TURN_RIGHT,
+            fields: {
+              LEFT_PORT: 'B',
+              RIGHT_PORT: 'C',
+            },
+            inputs: {
+              DEGREES: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 60 },
+                },
+              },
+            },
+          },
+          {
+            kind: 'block',
+            type: BLOCK_TYPES.EV_TURN_LEFT,
+            fields: {
+              LEFT_PORT: 'B',
+              RIGHT_PORT: 'C',
+            },
+            inputs: {
+              DEGREES: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 60 },
+                },
+              },
+            },
+          },
+          {
+            kind: 'block',
+            type: BLOCK_TYPES.EV_MOTOR_STEERING,
+            fields: {
+              LEFT_PORT: 'B',
+              RIGHT_PORT: 'C',
+            },
+            inputs: {
+              STEERING: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 0 },
+                },
+              },
+              SPEED: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 50 },
+                },
+              },
+              SECONDS: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 1 },
+                },
+              },
+            },
+          },
+          {
+            kind: 'block',
+            type: BLOCK_TYPES.EV_MOTOR_TANK,
+            fields: {
+              LEFT_PORT: 'B',
+              RIGHT_PORT: 'C',
+            },
+            inputs: {
+              LEFT_SPEED: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 50 },
+                },
+              },
+              RIGHT_SPEED: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 50 },
+                },
+              },
+              SECONDS: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 1 },
+                },
+              },
+            },
+          },
+          {
+            kind: 'block',
+            type: BLOCK_TYPES.EV_MOTOR_SINGLE,
+            fields: {
+              PORT: 'A',
+            },
+            inputs: {
+              SPEED: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 50 },
+                },
+              },
+              SECONDS: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 1 },
+                },
+              },
+            },
+          },
+          {
+            kind: 'block',
+            type: BLOCK_TYPES.EV_MOTOR_STOP,
+          },
+          {
+            kind: 'block',
+            type: BLOCK_TYPES.EV_WAIT,
+            inputs: {
+              SECONDS: {
+                shadow: {
+                  type: BLOCK_TYPES.OPERATOR_NUMBER,
+                  fields: { NUM: 1 },
+                },
+              },
+            },
+          },
+        ],
+      },
     ],
   } as unknown as Blockly.utils.toolbox.ToolboxDefinition;
 }

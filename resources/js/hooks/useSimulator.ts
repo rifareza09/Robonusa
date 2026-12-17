@@ -110,6 +110,12 @@ export function useSimulator(): UseSimulatorReturn {
       tampilkanTeks: (t) => sim.tampilkanTeks(t),
       mainkanNada: (n, d) => sim.mainkanNada(n, d),
       hentikanSuara: () => sim.hentikanSuara(),
+      evMotorSteering: (lp, rp, st, sp, sec) => sim.evMotorSteering(lp, rp, st, sp, sec),
+      evMotorTank: (lp, rp, ls, rs, sec) => sim.evMotorTank(lp, rp, ls, rs, sec),
+      evMotorSingle: (p, sp, sec) => sim.evMotorSingle(p, sp, sec),
+      evMotorStop: (p, br) => sim.evMotorStop(p, br),
+      evTurn: (lp, rp, dir, deg) => sim.evTurn(lp, rp, dir, deg),
+      evWait: (sec) => sim.evWait(sec),
       tidur: (ms) => sim.tidur(ms),
       cekDibatalkan: () => sim.cekDibatalkan(),
       daftarkanKeyHandler: (key, handler) => {

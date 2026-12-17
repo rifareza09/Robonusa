@@ -16,6 +16,7 @@ import type {
   RuntimeConfig,
 } from '../types/robokreasi';
 import { BLOCK_TYPES } from '../types/robokreasi';
+import { ev3UsbClient } from './ev3UsbClient';
 import ProgramWorker from './programWorker?worker&inline';
 
 // ─── Konfigurasi default runtime ─────────────────────────────────────────────
@@ -142,12 +143,14 @@ export class ProgramRuntime {
       }
     } finally {
       this.isRunning = false;
+      void ev3UsbClient.stopAllMotors();
     }
   }
 
   /** Menghentikan program yang sedang berjalan */
   stop() {
     this.mainThreadCancel = true;
+    void ev3UsbClient.stopAllMotors();
     if (this.worker) {
       const msg: WorkerInMessage = { type: 'STOP' };
       this.worker.postMessage(msg);
@@ -230,6 +233,30 @@ export class ProgramRuntime {
       },
       hentikanSuara: () => {
         api.hentikanSuara();
+      },
+      evMotorSteering: async (leftPort: string, rightPort: string, steering: number, speed: number, seconds: number) => {
+        checkCancelled();
+        return api.evMotorSteering?.(leftPort, rightPort, steering, speed, seconds);
+      },
+      evMotorTank: async (leftPort: string, rightPort: string, leftSpeed: number, rightSpeed: number, seconds: number) => {
+        checkCancelled();
+        return api.evMotorTank?.(leftPort, rightPort, leftSpeed, rightSpeed, seconds);
+      },
+      evMotorSingle: async (port: string, speed: number, seconds: number) => {
+        checkCancelled();
+        return api.evMotorSingle?.(port, speed, seconds);
+      },
+      evMotorStop: async (port: string, brake: boolean) => {
+        checkCancelled();
+        return api.evMotorStop?.(port, brake);
+      },
+      evTurn: async (leftPort: string, rightPort: string, direction: 'right' | 'left', degrees: number) => {
+        checkCancelled();
+        return api.evTurn?.(leftPort, rightPort, direction, degrees);
+      },
+      evWait: async (seconds: number) => {
+        checkCancelled();
+        return api.evWait?.(seconds);
       },
       daftarkanKeyHandler: (key: string, handler: () => void) => {
         api.daftarkanKeyHandler?.(key, handler);
@@ -436,6 +463,45 @@ export class ProgramRuntime {
           break;
         case 'hentikanSuara':
           this.robotAPI.hentikanSuara();
+          break;
+        case 'evMotorSteering':
+          await this.robotAPI.evMotorSteering?.(
+            args[0] as string,
+            args[1] as string,
+            args[2] as number,
+            args[3] as number,
+            args[4] as number
+          );
+          break;
+        case 'evMotorTank':
+          await this.robotAPI.evMotorTank?.(
+            args[0] as string,
+            args[1] as string,
+            args[2] as number,
+            args[3] as number,
+            args[4] as number
+          );
+          break;
+        case 'evMotorSingle':
+          await this.robotAPI.evMotorSingle?.(
+            args[0] as string,
+            args[1] as number,
+            args[2] as number
+          );
+          break;
+        case 'evMotorStop':
+          await this.robotAPI.evMotorStop?.(args[0] as string, args[1] as boolean);
+          break;
+        case 'evTurn':
+          await this.robotAPI.evTurn?.(
+            args[0] as string,
+            args[1] as string,
+            args[2] as 'right' | 'left',
+            args[3] as number
+          );
+          break;
+        case 'evWait':
+          await this.robotAPI.evWait?.(args[0] as number);
           break;
         default:
           throw new Error(`Metode tidak dikenal: ${method}`);

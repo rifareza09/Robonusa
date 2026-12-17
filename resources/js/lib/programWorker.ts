@@ -93,6 +93,18 @@ function createRobotProxy(config: RuntimeConfig) {
     tampilkanTeks: (teks: string) => { void callRobotAPI('tampilkanTeks', [teks]); },
     mainkanNada: (nada: string, durasi: number) => callRobotAPI('mainkanNada', [nada, durasi]),
     hentikanSuara: () => { void callRobotAPI('hentikanSuara', []); },
+    evMotorSteering: (leftPort: string, rightPort: string, steering: number, speed: number, seconds: number) =>
+      callRobotAPI('evMotorSteering', [leftPort, rightPort, steering, speed, seconds]),
+    evMotorTank: (leftPort: string, rightPort: string, leftSpeed: number, rightSpeed: number, seconds: number) =>
+      callRobotAPI('evMotorTank', [leftPort, rightPort, leftSpeed, rightSpeed, seconds]),
+    evMotorSingle: (port: string, speed: number, seconds: number) =>
+      callRobotAPI('evMotorSingle', [port, speed, seconds]),
+    evMotorStop: (port: string, brake: boolean) =>
+      callRobotAPI('evMotorStop', [port, brake]),
+    evTurn: (leftPort: string, rightPort: string, direction: 'right' | 'left', degrees: number) =>
+      callRobotAPI('evTurn', [leftPort, rightPort, direction, degrees]),
+    evWait: (seconds: number) =>
+      callRobotAPI('evWait', [seconds]),
     daftarkanKeyHandler: (_key: string, _fn: () => void) => {
       // Key handler tidak relevan di Worker — diabaikan dengan aman
     },

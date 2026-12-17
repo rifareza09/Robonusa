@@ -92,6 +92,35 @@ function translateToIndonesianPseudocode(jsCode: string): string {
     } else if (line.includes('await robot.wait(')) {
       const match = line.match(/wait\((\d+)\)/);
       output.push(`${indent}tunggu(${match ? match[1] : 1})`);
+    } else if (line.includes('evMotorSteering(')) {
+      const match = line.match(/evMotorSteering\(['"]([^'"]+)['"],\s*['"]([^'"]+)['"],\s*([^,]+),\s*([^,]+),\s*([^)]+)\)/);
+      if (match) {
+        output.push(`${indent}ev3_kemudi(kiri="${match[1]}", kanan="${match[2]}", arah=${match[3]}, kecepatan=${match[4]}, detik=${match[5]})`);
+      }
+    } else if (line.includes('evMotorTank(')) {
+      const match = line.match(/evMotorTank\(['"]([^'"]+)['"],\s*['"]([^'"]+)['"],\s*([^,]+),\s*([^,]+),\s*([^)]+)\)/);
+      if (match) {
+        output.push(`${indent}ev3_tank(kiri="${match[1]}", kanan="${match[2]}", kec_kiri=${match[3]}, kec_kanan=${match[4]}, detik=${match[5]})`);
+      }
+    } else if (line.includes('evMotorSingle(')) {
+      const match = line.match(/evMotorSingle\(['"]([^'"]+)['"],\s*([^,]+),\s*([^)]+)\)/);
+      if (match) {
+        output.push(`${indent}ev3_motor(port="${match[1]}", kecepatan=${match[2]}, detik=${match[3]})`);
+      }
+    } else if (line.includes('evMotorStop(')) {
+      const match = line.match(/evMotorStop\(['"]([^'"]+)['"],\s*([^)]+)\)/);
+      if (match) {
+        output.push(`${indent}ev3_stop(port="${match[1]}", rem=${match[2]})`);
+      }
+    } else if (line.includes('evTurn(')) {
+      const match = line.match(/evTurn\(['"]([^'"]+)['"],\s*['"]([^'"]+)['"],\s*['"](right|left)['"],\s*([^)]+)\)/);
+      if (match) {
+        const fnName = match[3] === 'right' ? 'ev3_belok_kanan' : 'ev3_belok_kiri';
+        output.push(`${indent}${fnName}(sudut=${match[4]})`);
+      }
+    } else if (line.includes('evWait(')) {
+      const match = line.match(/evWait\(([^)]+)\)/);
+      output.push(`${indent}tunggu_detik(${match ? match[1] : 1})`);
     }
   }
 

@@ -17,6 +17,7 @@ const COLORS = {
   KEJADIAN: '#0D9488',  // Figma Racero: Hijau Toska / Teal (#0D9488)
   TAMPILAN: '#8B5CF6',  // Figma Racero: Violet (#8B5CF6)
   SUARA: '#6366F1',     // Figma Racero: Indigo (#6366F1)
+  LEGO_EV: '#65A30D',   // Hijau LEGO EV3 Action (#65A30D)
 } as const;
 
 // ─── KEJADIAN ─────────────────────────────────────────────────────────────────
@@ -559,6 +560,262 @@ Blockly.Blocks[BLOCK_TYPES.SOUND_STOP] = {
     this.setNextStatement(true, null);
     this.setColour(COLORS.SUARA);
     this.setTooltip('Menghentikan suara yang sedang diputar.');
+    this.setHelpUrl('');
+  },
+};
+
+// ─── LEGO EV3 ─────────────────────────────────────────────────────────────────
+
+const EV_PORT_OPTIONS: [string, string][] = [
+  ['Port A', 'A'],
+  ['Port B', 'B'],
+  ['Port C', 'C'],
+  ['Port D', 'D'],
+];
+
+const EV_LEFT_PORT_OPTIONS: [string, string][] = [
+  ['Port B', 'B'],
+  ['Port A', 'A'],
+  ['Port C', 'C'],
+  ['Port D', 'D'],
+];
+
+const EV_RIGHT_PORT_OPTIONS: [string, string][] = [
+  ['Port C', 'C'],
+  ['Port B', 'B'],
+  ['Port A', 'A'],
+  ['Port D', 'D'],
+];
+
+function makeEvArrowIcon(direction: 'forward' | 'backward' | 'right' | 'left'): string {
+  const paths: Record<typeof direction, string> = {
+    forward: '<path d="M12 18V6M7 11l5-5 5 5"/>',
+    backward: '<path d="M12 6v12M7 13l5 5 5-5"/>',
+    right: '<path d="M7 18v-5a4 4 0 0 1 4-4h7M14 5l4 4-4 4"/>',
+    left: '<path d="M17 18v-5a4 4 0 0 0-4-4H6M10 5L6 9l4 4"/>',
+  };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="6" fill="rgba(255,255,255,0.22)"/>${paths[direction].replace('<path', '<path stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"')}</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+Blockly.Blocks[BLOCK_TYPES.EV_MOVE_FORWARD] = {
+  init(this: Blockly.Block) {
+    this.appendDummyInput()
+      .appendField(new Blockly.FieldImage(makeEvArrowIcon('forward'), 22, 22, 'Panah Maju'))
+      .appendField('EV3 Maju')
+      .appendField('Kiri')
+      .appendField(new Blockly.FieldDropdown(EV_LEFT_PORT_OPTIONS), 'LEFT_PORT')
+      .appendField('Kanan')
+      .appendField(new Blockly.FieldDropdown(EV_RIGHT_PORT_OPTIONS), 'RIGHT_PORT');
+    this.appendValueInput('SPEED')
+      .setCheck('Number')
+      .appendField('kecepatan');
+    this.appendValueInput('SECONDS')
+      .setCheck('Number')
+      .appendField('selama (detik)');
+    this.setInputsInline(false);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.LEGO_EV);
+    this.setTooltip('Menggerakkan robot LEGO EV3 maju lurus dengan kecepatan dan waktu tertentu.');
+    this.setHelpUrl('');
+  },
+};
+
+Blockly.Blocks[BLOCK_TYPES.EV_MOVE_BACKWARD] = {
+  init(this: Blockly.Block) {
+    this.appendDummyInput()
+      .appendField(new Blockly.FieldImage(makeEvArrowIcon('backward'), 22, 22, 'Panah Mundur'))
+      .appendField('EV3 Mundur')
+      .appendField('Kiri')
+      .appendField(new Blockly.FieldDropdown(EV_LEFT_PORT_OPTIONS), 'LEFT_PORT')
+      .appendField('Kanan')
+      .appendField(new Blockly.FieldDropdown(EV_RIGHT_PORT_OPTIONS), 'RIGHT_PORT');
+    this.appendValueInput('SPEED')
+      .setCheck('Number')
+      .appendField('kecepatan');
+    this.appendValueInput('SECONDS')
+      .setCheck('Number')
+      .appendField('selama (detik)');
+    this.setInputsInline(false);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.LEGO_EV);
+    this.setTooltip('Menggerakkan robot LEGO EV3 mundur lurus dengan kecepatan dan waktu tertentu.');
+    this.setHelpUrl('');
+  },
+};
+
+Blockly.Blocks[BLOCK_TYPES.EV_TURN_RIGHT] = {
+  init(this: Blockly.Block) {
+    this.appendDummyInput()
+      .appendField(new Blockly.FieldImage(makeEvArrowIcon('right'), 22, 22, 'Panah Belok Kanan'))
+      .appendField('EV3 Belok Kanan')
+      .appendField('Kiri')
+      .appendField(new Blockly.FieldDropdown(EV_LEFT_PORT_OPTIONS), 'LEFT_PORT')
+      .appendField('Kanan')
+      .appendField(new Blockly.FieldDropdown(EV_RIGHT_PORT_OPTIONS), 'RIGHT_PORT');
+    this.appendValueInput('DEGREES')
+      .setCheck('Number')
+      .appendField('sudut');
+    this.appendDummyInput()
+      .appendField('derajat');
+    this.setInputsInline(true);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.LEGO_EV);
+    this.setTooltip('Membelokkan robot LEGO EV3 ke kanan sesuai sudut derajat (misal 50, 60, atau 90).');
+    this.setHelpUrl('');
+  },
+};
+
+Blockly.Blocks[BLOCK_TYPES.EV_TURN_LEFT] = {
+  init(this: Blockly.Block) {
+    this.appendDummyInput()
+      .appendField(new Blockly.FieldImage(makeEvArrowIcon('left'), 22, 22, 'Panah Belok Kiri'))
+      .appendField('EV3 Belok Kiri')
+      .appendField('Kiri')
+      .appendField(new Blockly.FieldDropdown(EV_LEFT_PORT_OPTIONS), 'LEFT_PORT')
+      .appendField('Kanan')
+      .appendField(new Blockly.FieldDropdown(EV_RIGHT_PORT_OPTIONS), 'RIGHT_PORT');
+    this.appendValueInput('DEGREES')
+      .setCheck('Number')
+      .appendField('sudut');
+    this.appendDummyInput()
+      .appendField('derajat');
+    this.setInputsInline(true);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.LEGO_EV);
+    this.setTooltip('Membelokkan robot LEGO EV3 ke kiri sesuai sudut derajat (misal 50, 60, atau 90).');
+    this.setHelpUrl('');
+  },
+};
+
+Blockly.Blocks[BLOCK_TYPES.EV_MOTOR_STEERING] = {
+  init(this: Blockly.Block) {
+    this.appendDummyInput()
+      .appendField('🛞 EV3 Kemudi')
+      .appendField('Kiri')
+      .appendField(new Blockly.FieldDropdown(EV_PORT_OPTIONS), 'LEFT_PORT')
+      .appendField('Kanan')
+      .appendField(new Blockly.FieldDropdown([
+        ['Port C', 'C'],
+        ['Port B', 'B'],
+        ['Port A', 'A'],
+        ['Port D', 'D'],
+      ]), 'RIGHT_PORT');
+    this.appendValueInput('STEERING')
+      .setCheck('Number')
+      .appendField('arah (-100..100)');
+    this.appendValueInput('SPEED')
+      .setCheck('Number')
+      .appendField('kecepatan (-100..100)');
+    this.appendValueInput('SECONDS')
+      .setCheck('Number')
+      .appendField('selama (detik)');
+    this.setInputsInline(false);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.LEGO_EV);
+    this.setTooltip('Menggerakkan dua motor roda LEGO EV3 secara bersamaan dengan arah kemudi (-100 kiri, 0 lurus, 100 kanan).');
+    this.setHelpUrl('');
+  },
+};
+
+Blockly.Blocks[BLOCK_TYPES.EV_MOTOR_TANK] = {
+  init(this: Blockly.Block) {
+    this.appendDummyInput()
+      .appendField('🚜 EV3 Tank')
+      .appendField('Kiri')
+      .appendField(new Blockly.FieldDropdown([
+        ['Port B', 'B'],
+        ['Port A', 'A'],
+        ['Port C', 'C'],
+        ['Port D', 'D'],
+      ]), 'LEFT_PORT')
+      .appendField('Kanan')
+      .appendField(new Blockly.FieldDropdown([
+        ['Port C', 'C'],
+        ['Port B', 'B'],
+        ['Port A', 'A'],
+        ['Port D', 'D'],
+      ]), 'RIGHT_PORT');
+    this.appendValueInput('LEFT_SPEED')
+      .setCheck('Number')
+      .appendField('kecepatan kiri');
+    this.appendValueInput('RIGHT_SPEED')
+      .setCheck('Number')
+      .appendField('kecepatan kanan');
+    this.appendValueInput('SECONDS')
+      .setCheck('Number')
+      .appendField('selama (detik)');
+    this.setInputsInline(false);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.LEGO_EV);
+    this.setTooltip('Mengatur kecepatan motor kiri dan kanan LEGO EV3 secara terpisah.');
+    this.setHelpUrl('');
+  },
+};
+
+Blockly.Blocks[BLOCK_TYPES.EV_MOTOR_SINGLE] = {
+  init(this: Blockly.Block) {
+    this.appendDummyInput()
+      .appendField('⚙️ EV3 Motor')
+      .appendField(new Blockly.FieldDropdown(EV_PORT_OPTIONS), 'PORT');
+    this.appendValueInput('SPEED')
+      .setCheck('Number')
+      .appendField('kecepatan (-100..100)');
+    this.appendValueInput('SECONDS')
+      .setCheck('Number')
+      .appendField('selama (detik)');
+    this.setInputsInline(false);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.LEGO_EV);
+    this.setTooltip('Menggerakkan satu motor LEGO EV3 (Large atau Medium) pada port tertentu.');
+    this.setHelpUrl('');
+  },
+};
+
+Blockly.Blocks[BLOCK_TYPES.EV_MOTOR_STOP] = {
+  init(this: Blockly.Block) {
+    this.appendDummyInput()
+      .appendField('🛑 EV3 Stop Motor')
+      .appendField(new Blockly.FieldDropdown([
+        ['Semua Port (A-D)', 'ALL'],
+        ['Roda (B+C)', 'B+C'],
+        ['Port A', 'A'],
+        ['Port B', 'B'],
+        ['Port C', 'C'],
+        ['Port D', 'D'],
+      ]), 'PORT')
+      .appendField('mode')
+      .appendField(new Blockly.FieldDropdown([
+        ['Rem (Brake)', 'BRAKE'],
+        ['Lepas (Coast)', 'COAST'],
+      ]), 'MODE');
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.LEGO_EV);
+    this.setTooltip('Menghentikan motor LEGO EV3 pada port yang dipilih.');
+    this.setHelpUrl('');
+  },
+};
+
+Blockly.Blocks[BLOCK_TYPES.EV_WAIT] = {
+  init(this: Blockly.Block) {
+    this.appendValueInput('SECONDS')
+      .setCheck('Number')
+      .appendField('⏳ Tunggu');
+    this.appendDummyInput()
+      .appendField('detik');
+    this.setInputsInline(true);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.KONTROL);
+    this.setTooltip('Menunggu selama beberapa detik sebelum menjalankan blok berikutnya.');
     this.setHelpUrl('');
   },
 };

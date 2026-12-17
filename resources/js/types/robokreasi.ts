@@ -162,6 +162,17 @@ export const BLOCK_TYPES = {
   // Suara
   SOUND_PLAY_TONE: 'sound_play_tone',
   SOUND_STOP: 'sound_stop',
+
+  // LEGO EV3
+  EV_MOVE_FORWARD: 'ev_move_forward',
+  EV_MOVE_BACKWARD: 'ev_move_backward',
+  EV_TURN_RIGHT: 'ev_turn_right',
+  EV_TURN_LEFT: 'ev_turn_left',
+  EV_MOTOR_STEERING: 'ev_motor_steering',
+  EV_MOTOR_TANK: 'ev_motor_tank',
+  EV_MOTOR_SINGLE: 'ev_motor_single',
+  EV_MOTOR_STOP: 'ev_motor_stop',
+  EV_WAIT: 'ev_wait',
 } as const;
 
 export type BlockType = typeof BLOCK_TYPES[keyof typeof BLOCK_TYPES];
@@ -256,6 +267,14 @@ export interface SimulatorAPI {
   // Suara
   mainkanNada(nada: string, durasi: number): Promise<void>;
   hentikanSuara(): void;
+
+  // LEGO EV3
+  evMotorSteering?(leftPort: string, rightPort: string, steering: number, speed: number, seconds: number): Promise<void>;
+  evMotorTank?(leftPort: string, rightPort: string, leftSpeed: number, rightSpeed: number, seconds: number): Promise<void>;
+  evMotorSingle?(port: string, speed: number, seconds: number): Promise<void>;
+  evMotorStop?(port: string, brake: boolean): Promise<void>;
+  evTurn?(leftPort: string, rightPort: string, direction: 'right' | 'left', degrees: number): Promise<void>;
+  evWait?(seconds: number): Promise<void>;
 
   // Keyboard handler
   daftarkanKeyHandler?(key: string, handler: () => void): void;

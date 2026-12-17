@@ -122,6 +122,8 @@ describe('Validasi jenis blok', () => {
     'sensor_obstacle', 'sensor_line',
     'display_text', 'look_set_costume', 'look_next_costume', 'look_shrink', 'look_grow', 'look_reset_size',
     'sound_play_tone', 'sound_stop',
+    'ev_move_forward', 'ev_move_backward', 'ev_turn_right', 'ev_turn_left',
+    'ev_motor_steering', 'ev_motor_tank', 'ev_motor_single', 'ev_motor_stop', 'ev_wait',
     'rk_text',
   ]);
 

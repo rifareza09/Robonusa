@@ -8,6 +8,7 @@
 
 import type { RobotState, ArenaState, Obstacle, Line, SimulatorLog, ArenaMode, CharacterId, CostumeId } from '../../types/robokreasi';
 import { CHARACTERS, VALID_CHARACTERS, VALID_COSTUMES } from './characters';
+import { ev3UsbClient, computeSteeringSpeeds, clampSpeed } from '../../lib/ev3UsbClient';
 
 // ─── Konstanta Fisika ─────────────────────────────────────────────────────────
 
@@ -493,6 +494,165 @@ export class RobotSimulator {
       this.audioContext = null;
     }
     this.addLog('🔇 Suara dihentikan', 'info');
+  }
+
+  // ─── LEGO EV3 (Simulasi + USB WebHID) ───────────────────────────────────
+
+  async evMotorSteering(
+    leftPort: string,
+    rightPort: string,
+    steering: number,
+    speed: number,
+    seconds: number
+  ): Promise<void> {
+    const { left, right } = computeSteeringSpeeds(steering, speed);
+    await this.evMotorTank(leftPort, rightPort, left, right, seconds);
+  }
+
+  async evMotorTank(
+    leftPort: string,
+    rightPort: string,
+    leftSpeed: number,
+    rightSpeed: number,
+    seconds: number
+  ): Promise<void> {
+    const durationSec = Math.max(0, Math.min(30, Number.isFinite(seconds) ? seconds : 1));
+    const lSpeed = clampSpeed(leftSpeed);
+    const rSpeed = clampSpeed(rightSpeed);
+
+    this.addLog(
+      `🛞 EV3 Motor (${leftPort}:${lSpeed}%, ${rightPort}:${rSpeed}%) selama ${durationSec} dtk`,
+      'info'
+    );
+
+    if (ev3UsbClient.isConnected()) {
+      await ev3UsbClient.startTankMotors(leftPort, rightPort, lSpeed, rSpeed);
+    }
+
+    // Animasi diferensial di simulator selama durationSec
+    const avgSpeed = (lSpeed + rSpeed) / 2;
+    const diffSpeed = lSpeed - rSpeed;
+    const totalMs = durationSec * 1000;
+    const frames = Math.max(1, Math.min(60, Math.round(totalMs / 50)));
+    const dtSec = durationSec / frames;
+
+    this.state = {
+      ...this.state,
+      robot: { ...this.state.robot, isMoving: true },
+    };
+    this.emitUpdate();
+
+    for (let i = 0; i < frames; i++) {
+      const turnDelta = (diffSpeed / 100) * 180 * dtSec;
+      const newAngle = (this.state.robot.angle + turnDelta + 360) % 360;
+      const { dx, dy } = angleToVector(newAngle);
+      const distPx = (avgSpeed / 100) * 120 * dtSec;
+      const nextX = Math.max(
+        ROBOT_RADIUS,
+        Math.min(this.state.arena.width - ROBOT_RADIUS, this.state.robot.x + dx * distPx)
+      );
+      const nextY = Math.max(
+        ROBOT_RADIUS,
+        Math.min(this.state.arena.height - ROBOT_RADIUS, this.state.robot.y + dy * distPx)
+      );
+
+      this.state = {
+        ...this.state,
+        robot: { ...this.state.robot, x: nextX, y: nextY, angle: newAngle },
+      };
+      this.emitUpdate();
+      await this.sleep(totalMs / frames);
+    }
+
+    this.state = {
+      ...this.state,
+      robot: { ...this.state.robot, isMoving: false },
+    };
+    this.emitUpdate();
+
+    if (ev3UsbClient.isConnected()) {
+      await ev3UsbClient.stopMotors(leftPort, true);
+      if (rightPort !== leftPort) {
+        await ev3UsbClient.stopMotors(rightPort, true);
+      }
+    }
+  }
+
+  async evMotorSingle(port: string, speed: number, seconds: number): Promise<void> {
+    const durationSec = Math.max(0, Math.min(30, Number.isFinite(seconds) ? seconds : 1));
+    const s = clampSpeed(speed);
+    this.addLog(`⚙️ EV3 Motor ${port} kecepatan ${s}% selama ${durationSec} dtk`, 'info');
+
+    if (ev3UsbClient.isConnected()) {
+      await ev3UsbClient.startMotor(port, s);
+    }
+
+    await this.sleep(durationSec * 1000);
+
+    if (ev3UsbClient.isConnected()) {
+      await ev3UsbClient.stopMotors(port, true);
+    }
+  }
+
+  async evMotorStop(port: string, brake: boolean): Promise<void> {
+    this.state = {
+      ...this.state,
+      robot: { ...this.state.robot, isMoving: false },
+    };
+    this.addLog(`🛑 EV3 Stop Motor (${port})`, 'info');
+    this.emitUpdate();
+
+    if (ev3UsbClient.isConnected()) {
+      await ev3UsbClient.stopMotors(port, brake);
+    }
+  }
+
+  async evTurn(
+    leftPort: string,
+    rightPort: string,
+    direction: 'right' | 'left',
+    degrees: number
+  ): Promise<void> {
+    const clampedDeg = Math.max(1, Math.min(1080, Math.round(Math.abs(Number.isFinite(degrees) ? degrees : 60))));
+    const sign = direction === 'right' ? 1 : -1;
+    const label = direction === 'right' ? 'Belok Kanan' : 'Belok Kiri';
+    this.addLog(`${direction === 'right' ? '↪️' : '↩️'} EV3 ${label} ${clampedDeg}° (${leftPort}+${rightPort})`, 'info');
+
+    if (ev3UsbClient.isConnected()) {
+      await ev3UsbClient.turnSyncDegrees(leftPort, rightPort, direction, clampedDeg);
+    }
+
+    // Animasi rotasi di simulator sekaligus memberi jeda agar StepSync di EV3 selesai
+    const totalMs = Math.max(250, Math.round(clampedDeg * 7));
+    const frames = Math.max(4, Math.min(30, Math.round(totalMs / 40)));
+    const deltaPerFrame = (sign * clampedDeg) / frames;
+
+    this.state = {
+      ...this.state,
+      robot: { ...this.state.robot, isMoving: true },
+    };
+    this.emitUpdate();
+
+    for (let i = 0; i < frames; i++) {
+      const nextAngle = (this.state.robot.angle + deltaPerFrame + 360) % 360;
+      this.state = {
+        ...this.state,
+        robot: { ...this.state.robot, angle: nextAngle },
+      };
+      this.emitUpdate();
+      await this.sleep(totalMs / frames);
+    }
+
+    this.state = {
+      ...this.state,
+      robot: { ...this.state.robot, isMoving: false },
+    };
+    this.emitUpdate();
+  }
+
+  async evWait(seconds: number): Promise<void> {
+    const durationSec = Math.max(0, Math.min(30, Number.isFinite(seconds) ? seconds : 1));
+    await this.sleep(durationSec * 1000);
   }
 
   /** Digunakan oleh runtime — bukan bagian dari SimulatorAPI */

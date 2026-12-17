@@ -28,6 +28,8 @@ import {
   importProjectFromSelectedFile,
   loadExampleProject,
 } from '../../lib/projectStorage';
+import { ev3UsbClient } from '../../lib/ev3UsbClient';
+import { compileWorkspaceToEv3Rbf, sanitizeEv3ProjectName } from '../../lib/ev3RbfCompiler';
 
 import type { WorkspacePageProps, ExampleProject } from '../../types/robokreasi';
 
@@ -53,6 +55,15 @@ const Workspace: React.FC<WorkspacePageProps> = ({
   const [generatedCode, setGeneratedCode] = useState<string>('');
   const [missionTip, setMissionTip] = useState<{ title: string; desc: string } | null>(null);
   const [mobileTab, setMobileTab] = useState<'program' | 'simulator'>('program');
+  const [ev3Connected, setEv3Connected] = useState<boolean>(() => ev3UsbClient.isConnected());
+  const [ev3DeviceName, setEv3DeviceName] = useState<string | null>(() => ev3UsbClient.getDeviceName());
+
+  useEffect(() => {
+    return ev3UsbClient.subscribe((connected, name) => {
+      setEv3Connected(connected);
+      setEv3DeviceName(name);
+    });
+  }, []);
 
   // Konfirmasi Perubahan Belum Disimpan Sesuai Figma
   const [unsavedConfirmation, setUnsavedConfirmation] = useState<{
@@ -112,6 +123,45 @@ const Workspace: React.FC<WorkspacePageProps> = ({
     setNotificationMessage(message);
     setTimeout(() => setNotificationMessage(null), 4000);
   }, []);
+
+  const handleToggleEv3Connect = useCallback(async () => {
+    if (ev3UsbClient.isConnected()) {
+      await ev3UsbClient.disconnect();
+      showNotification('🔌 Koneksi LEGO EV3 diputus.');
+      return;
+    }
+    const res = await ev3UsbClient.connect();
+    if (res.ok) {
+      showNotification(`✅ ${res.deviceName || 'LEGO EV3'} terhubung lewat USB!`);
+    } else if (res.error) {
+      showNotification(`⚠️ ${res.error}`);
+    }
+  }, [showNotification]);
+
+  const handleUploadToEv3 = useCallback(async () => {
+    if (!workspace) {
+      showNotification('❌ Workspace belum siap.');
+      return;
+    }
+    if (!ev3UsbClient.isConnected()) {
+      showNotification('⚠️ Hubungkan EV3 lewat USB terlebih dahulu.');
+      return;
+    }
+
+    const compiled = compileWorkspaceToEv3Rbf(workspace);
+    if (!compiled.ok || !compiled.rbf) {
+      showNotification(`⚠️ ${compiled.error || 'Gagal mengompilasi program EV3.'}`);
+      return;
+    }
+
+    const safeName = sanitizeEv3ProjectName(projectName);
+    const uploadRes = await ev3UsbClient.uploadRbfProgram(safeName, compiled.rbf);
+    if (uploadRes.ok) {
+      showNotification(`✅ Tersimpan di EV3! Buka menu Projects → ${safeName} di layar Brick EV3.`);
+    } else {
+      showNotification(`❌ ${uploadRes.error || 'Gagal menyimpan ke EV3.'}`);
+    }
+  }, [workspace, projectName, showNotification]);
 
   // ─── Handlers Eksekusi & Simpan ─────────────────────────────────────────────
 
@@ -307,6 +357,10 @@ const Workspace: React.FC<WorkspacePageProps> = ({
             isSavedLocally={isSavedLocally}
             isDarkMode={isDarkMode}
             onToggleDarkMode={toggleDarkMode}
+            ev3Connected={ev3Connected}
+            ev3DeviceName={ev3DeviceName}
+            onToggleEv3Connect={handleToggleEv3Connect}
+            onUploadToEv3={handleUploadToEv3}
           />
         </header>
 

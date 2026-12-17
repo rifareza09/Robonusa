@@ -13,7 +13,7 @@ import { createDefaultArena } from '../components/simulator/robotSimulator';
 import type { ExampleProject, SimulatorState } from '../types/robokreasi';
 
 describe('Toolbox Configuration', () => {
-  it('harus memiliki semua 8 kategori yang disyaratkan', () => {
+  it('harus memiliki semua 9 kategori yang disyaratkan termasuk LEGO EV3', () => {
     const toolbox = buildToolboxConfig() as {
       kind: string;
       contents: Array<{ kind: string; name: string }>;
@@ -29,7 +29,8 @@ describe('Toolbox Configuration', () => {
     expect(names.some((n) => n.includes('Sensor'))).toBe(true);
     expect(names.some((n) => n.includes('Tampilan'))).toBe(true);
     expect(names.some((n) => n.includes('Suara'))).toBe(true);
-    expect(toolbox.contents.length).toBe(8);
+    expect(names.some((n) => n.includes('LEGO EV3'))).toBe(true);
+    expect(toolbox.contents.length).toBe(9);
   });
 });
 

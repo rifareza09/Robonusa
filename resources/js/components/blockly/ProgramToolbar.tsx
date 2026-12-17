@@ -26,6 +26,10 @@ interface ProgramToolbarProps {
   isSavedLocally?: boolean;
   isDarkMode?: boolean;
   onToggleDarkMode?: () => void;
+  ev3Connected?: boolean;
+  ev3DeviceName?: string | null;
+  onToggleEv3Connect?: () => void;
+  onUploadToEv3?: () => void;
 }
 
 export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
@@ -43,6 +47,10 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
   onNavigateHome,
   isDarkMode = false,
   onToggleDarkMode,
+  ev3Connected = false,
+  ev3DeviceName = null,
+  onToggleEv3Connect,
+  onUploadToEv3,
 }) => {
   const [isEditingName, setIsEditingName] = useState(false);
   const [tempName, setTempName] = useState(projectName);
@@ -350,8 +358,40 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
           </div>
         </div>
 
-        {/* Sisi Kanan: Pengaturan (Mode Gelap) */}
+        {/* Sisi Kanan: Koneksi EV3 & Pengaturan (Mode Gelap) */}
         <div className="flex items-center gap-2">
+          {ev3Connected && onUploadToEv3 && (
+            <button
+              type="button"
+              id="btn-upload-ev3"
+              onClick={onUploadToEv3}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-emerald-950 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+              title="Simpan program ke memori Brick EV3 agar bisa dijalankan tanpa kabel USB"
+            >
+              <span>⬆️</span>
+              <span>Simpan ke EV3</span>
+            </button>
+          )}
+          {onToggleEv3Connect && (
+            <button
+              type="button"
+              id="btn-connect-ev3"
+              onClick={onToggleEv3Connect}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs ${
+                ev3Connected
+                  ? 'bg-lime-400/25 border-lime-300/60 text-white hover:bg-lime-400/35'
+                  : 'bg-white/15 border-white/25 text-white hover:bg-white/25'
+              }`}
+              title={
+                ev3Connected
+                  ? `Terhubung ke ${ev3DeviceName || 'LEGO EV3'} — klik untuk putuskan`
+                  : 'Hubungkan LEGO Mindstorms EV3 lewat kabel USB (Chrome/Edge)'
+              }
+            >
+              <span className="text-xs">{ev3Connected ? '🟢' : '🔌'}</span>
+              <span>{ev3Connected ? 'EV3 Terhubung' : 'Hubungkan EV3 (USB)'}</span>
+            </button>
+          )}
           {onToggleDarkMode && (
             <button
               type="button"

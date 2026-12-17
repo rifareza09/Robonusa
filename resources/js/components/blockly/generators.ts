@@ -349,6 +349,100 @@ javascriptGenerator.forBlock[BLOCK_TYPES.SOUND_STOP] = function () {
   return `__robot__.hentikanSuara();\n`;
 };
 
+// ─── LEGO EV3 ─────────────────────────────────────────────────────────────────
+
+javascriptGenerator.forBlock[BLOCK_TYPES.EV_MOVE_FORWARD] = function (
+  block: Blockly.Block,
+  generator: typeof javascriptGenerator
+) {
+  const leftPort = block.getFieldValue('LEFT_PORT') || 'B';
+  const rightPort = block.getFieldValue('RIGHT_PORT') || 'C';
+  const speed = generator.valueToCode(block, 'SPEED', Order.ATOMIC) || '50';
+  const seconds = generator.valueToCode(block, 'SECONDS', Order.ATOMIC) || '1';
+  return `await __robot__.evMotorTank('${leftPort}', '${rightPort}', ${speed}, ${speed}, ${seconds});\n`;
+};
+
+javascriptGenerator.forBlock[BLOCK_TYPES.EV_MOVE_BACKWARD] = function (
+  block: Blockly.Block,
+  generator: typeof javascriptGenerator
+) {
+  const leftPort = block.getFieldValue('LEFT_PORT') || 'B';
+  const rightPort = block.getFieldValue('RIGHT_PORT') || 'C';
+  const speed = generator.valueToCode(block, 'SPEED', Order.ATOMIC) || '50';
+  const seconds = generator.valueToCode(block, 'SECONDS', Order.ATOMIC) || '1';
+  return `await __robot__.evMotorTank('${leftPort}', '${rightPort}', -(${speed}), -(${speed}), ${seconds});\n`;
+};
+
+javascriptGenerator.forBlock[BLOCK_TYPES.EV_TURN_RIGHT] = function (
+  block: Blockly.Block,
+  generator: typeof javascriptGenerator
+) {
+  const leftPort = block.getFieldValue('LEFT_PORT') || 'B';
+  const rightPort = block.getFieldValue('RIGHT_PORT') || 'C';
+  const degrees = generator.valueToCode(block, 'DEGREES', Order.ATOMIC) || '60';
+  return `await __robot__.evTurn('${leftPort}', '${rightPort}', 'right', ${degrees});\n`;
+};
+
+javascriptGenerator.forBlock[BLOCK_TYPES.EV_TURN_LEFT] = function (
+  block: Blockly.Block,
+  generator: typeof javascriptGenerator
+) {
+  const leftPort = block.getFieldValue('LEFT_PORT') || 'B';
+  const rightPort = block.getFieldValue('RIGHT_PORT') || 'C';
+  const degrees = generator.valueToCode(block, 'DEGREES', Order.ATOMIC) || '60';
+  return `await __robot__.evTurn('${leftPort}', '${rightPort}', 'left', ${degrees});\n`;
+};
+
+javascriptGenerator.forBlock[BLOCK_TYPES.EV_MOTOR_STEERING] = function (
+  block: Blockly.Block,
+  generator: typeof javascriptGenerator
+) {
+  const leftPort = block.getFieldValue('LEFT_PORT') || 'B';
+  const rightPort = block.getFieldValue('RIGHT_PORT') || 'C';
+  const steering = generator.valueToCode(block, 'STEERING', Order.ATOMIC) || '0';
+  const speed = generator.valueToCode(block, 'SPEED', Order.ATOMIC) || '50';
+  const seconds = generator.valueToCode(block, 'SECONDS', Order.ATOMIC) || '1';
+  return `await __robot__.evMotorSteering('${leftPort}', '${rightPort}', ${steering}, ${speed}, ${seconds});\n`;
+};
+
+javascriptGenerator.forBlock[BLOCK_TYPES.EV_MOTOR_TANK] = function (
+  block: Blockly.Block,
+  generator: typeof javascriptGenerator
+) {
+  const leftPort = block.getFieldValue('LEFT_PORT') || 'B';
+  const rightPort = block.getFieldValue('RIGHT_PORT') || 'C';
+  const leftSpeed = generator.valueToCode(block, 'LEFT_SPEED', Order.ATOMIC) || '50';
+  const rightSpeed = generator.valueToCode(block, 'RIGHT_SPEED', Order.ATOMIC) || '50';
+  const seconds = generator.valueToCode(block, 'SECONDS', Order.ATOMIC) || '1';
+  return `await __robot__.evMotorTank('${leftPort}', '${rightPort}', ${leftSpeed}, ${rightSpeed}, ${seconds});\n`;
+};
+
+javascriptGenerator.forBlock[BLOCK_TYPES.EV_MOTOR_SINGLE] = function (
+  block: Blockly.Block,
+  generator: typeof javascriptGenerator
+) {
+  const port = block.getFieldValue('PORT') || 'A';
+  const speed = generator.valueToCode(block, 'SPEED', Order.ATOMIC) || '50';
+  const seconds = generator.valueToCode(block, 'SECONDS', Order.ATOMIC) || '1';
+  return `await __robot__.evMotorSingle('${port}', ${speed}, ${seconds});\n`;
+};
+
+javascriptGenerator.forBlock[BLOCK_TYPES.EV_MOTOR_STOP] = function (
+  block: Blockly.Block
+) {
+  const port = block.getFieldValue('PORT') || 'ALL';
+  const mode = block.getFieldValue('MODE') || 'BRAKE';
+  return `await __robot__.evMotorStop('${port}', ${mode === 'BRAKE'});\n`;
+};
+
+javascriptGenerator.forBlock[BLOCK_TYPES.EV_WAIT] = function (
+  block: Blockly.Block,
+  generator: typeof javascriptGenerator
+) {
+  const seconds = generator.valueToCode(block, 'SECONDS', Order.ATOMIC) || '1';
+  return `await __robot__.evWait(${seconds});\n`;
+};
+
 // ─── Teks sederhana ───────────────────────────────────────────────────────────
 
 javascriptGenerator.forBlock['rk_text'] = function (block: Blockly.Block) {
