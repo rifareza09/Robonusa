@@ -36,9 +36,16 @@ class ExampleProjectSeeder extends Seeder
                                 'y' => 40,
                                 'next' => [
                                     'block' => [
-                                        'type' => 'control_forever',
-                                        'id' => 'forever_1',
+                                        'type' => 'control_repeat',
+                                        'id' => 'repeat_1',
                                         'inputs' => [
+                                            'TIMES' => [
+                                                'block' => [
+                                                    'type' => 'operator_number',
+                                                    'id' => 'times_1',
+                                                    'fields' => ['NUM' => 16],
+                                                ],
+                                            ],
                                             'DO' => [
                                                 'block' => [
                                                     'type' => 'control_if_else',
@@ -59,7 +66,7 @@ class ExampleProjectSeeder extends Seeder
                                                                         'block' => [
                                                                             'type' => 'operator_number',
                                                                             'id' => 'step_1',
-                                                                            'fields' => ['NUM' => 1],
+                                                                            'fields' => ['NUM' => 2],
                                                                         ],
                                                                     ],
                                                                 ],
@@ -67,8 +74,38 @@ class ExampleProjectSeeder extends Seeder
                                                         ],
                                                         'ELSE' => [
                                                             'block' => [
-                                                                'type' => 'motion_turn_right',
-                                                                'id' => 'turn_1',
+                                                                'type' => 'motion_backward',
+                                                                'id' => 'bwd_1',
+                                                                'inputs' => [
+                                                                    'STEPS' => [
+                                                                        'block' => [
+                                                                            'type' => 'operator_number',
+                                                                            'id' => 'bwd_step_1',
+                                                                            'fields' => ['NUM' => 2],
+                                                                        ],
+                                                                    ],
+                                                                ],
+                                                                'next' => [
+                                                                    'block' => [
+                                                                        'type' => 'motion_turn_left',
+                                                                        'id' => 'turn_1',
+                                                                        'next' => [
+                                                                            'block' => [
+                                                                                'type' => 'display_text',
+                                                                                'id' => 'disp_path_1',
+                                                                                'inputs' => [
+                                                                                    'TEXT' => [
+                                                                                        'block' => [
+                                                                                            'type' => 'rk_text',
+                                                                                            'id' => 'txt_path_1',
+                                                                                            'fields' => ['TEXT' => 'Pilih jalur kiri!'],
+                                                                                        ],
+                                                                                    ],
+                                                                                ],
+                                                                            ],
+                                                                        ],
+                                                                    ],
+                                                                ],
                                                             ],
                                                         ],
                                                     ],
@@ -332,15 +369,21 @@ class ExampleProjectSeeder extends Seeder
                                                         ],
                                                         'ELSE' => [
                                                             'block' => [
-                                                                'type' => 'motion_turn_right',
-                                                                'id' => 'turn_line',
+                                                                'type' => 'motion_backward',
+                                                                'id' => 'bwd_line',
                                                                 'inputs' => [
-                                                                    'DEGREES' => [
+                                                                    'STEPS' => [
                                                                         'block' => [
                                                                             'type' => 'operator_number',
-                                                                            'id' => 'num_line_turn',
-                                                                            'fields' => ['NUM' => 15],
+                                                                            'id' => 'num_line_bwd',
+                                                                            'fields' => ['NUM' => 2],
                                                                         ],
+                                                                    ],
+                                                                ],
+                                                                'next' => [
+                                                                    'block' => [
+                                                                        'type' => 'motion_turn_right',
+                                                                        'id' => 'turn_line',
                                                                     ],
                                                                 ],
                                                             ],
@@ -396,7 +439,7 @@ class ExampleProjectSeeder extends Seeder
                                                             'block' => [
                                                                 'type' => 'operator_number',
                                                                 'id' => 'num_pola_fwd',
-                                                                'fields' => ['NUM' => 8],
+                                                                'fields' => ['NUM' => 6],
                                                             ],
                                                         ],
                                                     ],
@@ -404,15 +447,21 @@ class ExampleProjectSeeder extends Seeder
                                                         'block' => [
                                                             'type' => 'motion_turn_right',
                                                             'id' => 'turn_pola',
-                                                            'inputs' => [
-                                                                'DEGREES' => [
-                                                                    'block' => [
-                                                                        'type' => 'operator_number',
-                                                                        'id' => 'num_pola_deg',
-                                                                        'fields' => ['NUM' => 90],
-                                                                    ],
-                                                                ],
-                                                            ],
+                                                        ],
+                                                    ],
+                                                ],
+                                            ],
+                                        ],
+                                        'next' => [
+                                            'block' => [
+                                                'type' => 'display_text',
+                                                'id' => 'disp_pola_done',
+                                                'inputs' => [
+                                                    'TEXT' => [
+                                                        'block' => [
+                                                            'type' => 'rk_text',
+                                                            'id' => 'txt_pola_done',
+                                                            'fields' => ['TEXT' => 'Pola Persegi Selesai!'],
                                                         ],
                                                     ],
                                                 ],

@@ -95,6 +95,10 @@ export function buildToolboxConfig(): Blockly.utils.toolbox.ToolboxDefinition {
           },
           {
             kind: 'block',
+            type: BLOCK_TYPES.MOTION_FORWARD_UNTIL_LINE,
+          },
+          {
+            kind: 'block',
             type: BLOCK_TYPES.MOTION_STOP,
           },
           {
@@ -145,6 +149,10 @@ export function buildToolboxConfig(): Blockly.utils.toolbox.ToolboxDefinition {
           {
             kind: 'block',
             type: BLOCK_TYPES.CONTROL_FOREVER,
+          },
+          {
+            kind: 'block',
+            type: BLOCK_TYPES.CONTROL_REPEAT_UNTIL,
           },
           {
             kind: 'block',

@@ -267,44 +267,141 @@ g[display="none"],
     opacity: 1;
 }
 
-/* ─── Mode Gelap Sesuai Figma ("Ruang pemrograman • Desktop gelap.png") ─── */
+/* ─── Mode Gelap Soft Slate (Nyaman di Mata & Konsisten) ─── */
+.dark .blocklyToolbox,
 .dark .blocklyToolboxDiv {
-    background-color: #1E293B !important;
-    border-right-color: #334155 !important;
+    background-color: #182235 !important;
+    border-right-color: #293548 !important;
 }
 
 .dark .blocklyToolboxCategory:hover {
-    background-color: #334155 !important;
+    background-color: #243249 !important;
 }
 
 .dark .blocklyToolboxCategoryLabel {
-    color: #94A3B8 !important;
+    color: #CBD5E1 !important;
 }
 
 .dark .blocklyToolboxCategory.blocklyToolboxSelected,
 .dark .blocklyToolboxSelected {
-    background-color: #14532D !important;
+    background-color: #134E3A !important;
 }
 
 .dark .blocklyToolboxCategory.blocklyToolboxSelected .blocklyToolboxCategoryLabel,
 .dark .blocklyToolboxSelected .blocklyToolboxCategoryLabel {
-    color: #4ADE80 !important;
+    color: #6EE7B7 !important;
 }
 
 .dark .blocklyFlyoutBackground {
-    fill: #0F172A !important;
-    stroke: #334155 !important;
+    fill: #141E30 !important;
+    stroke: #293548 !important;
 }
 
 .dark .blocklyMainBackground {
-    fill: #0B0F19 !important;
+    fill: #111827 !important;
+}
+
+.dark pattern[id^="blocklyGridPattern"] line,
+.dark pattern[id^="blocklyGridPattern"] rect,
+.dark pattern[id^="blocklyGridPattern"] circle {
+    stroke: #26354D !important;
+    fill: #26354D !important;
+}
+
+.dark .blocklyScrollbarHandle {
+    fill: #334155 !important;
+}
+
+.dark .blocklyScrollbarHandle:hover {
+    fill: #475569 !important;
+}
+
+.dark .blocklyZoom,
+.dark .blocklyTrash {
+    filter: brightness(1.35) contrast(0.9);
 }
 
 .dark .flyout-title {
-    fill: #4ADE80 !important;
+    fill: #6EE7B7 !important;
 }
 
 .dark .flyout-subtitle,
 .dark .flyout-tip {
     fill: #94A3B8 !important;
+}
+
+/* ─── Animasi Demo Visual Panduan Interaktif ─── */
+@keyframes tourDragBlock {
+    0%, 12% { transform: translate(0px, 0px); }
+    45%, 78% { transform: translate(118px, 14px); }
+    92%, 100% { transform: translate(0px, 0px); }
+}
+
+@keyframes tourSnapGlow {
+    0%, 44% { opacity: 0; }
+    50%, 75% { opacity: 1; }
+    85%, 100% { opacity: 0; }
+}
+
+@keyframes tourFlagPulse {
+    0%, 15% { transform: scale(1); }
+    22% { transform: scale(0.88); }
+    30%, 100% { transform: scale(1); }
+}
+
+@keyframes tourRobotDrive {
+    0%, 24% { transform: translate(0px, 0px); }
+    44% { transform: translate(0px, -46px); }
+    64% { transform: translate(64px, -46px); }
+    84% { transform: translate(64px, 0px); }
+    96%, 100% { transform: translate(0px, 0px); }
+}
+
+@keyframes tourTrailDraw {
+    0%, 24% { stroke-dashoffset: 220; }
+    84% { stroke-dashoffset: 0; }
+    96%, 100% { stroke-dashoffset: 220; }
+}
+
+@keyframes tourUsbPacket {
+    0% { transform: translateX(0px); opacity: 0; }
+    15% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { transform: translateX(104px); opacity: 0; }
+}
+
+@keyframes tourCodeHighlight {
+    0%, 30% { transform: translateY(0px); }
+    35%, 65% { transform: translateY(18px); }
+    70%, 100% { transform: translateY(36px); }
+}
+
+.tour-drag-block {
+    animation: tourDragBlock 3.8s ease-in-out infinite;
+}
+
+.tour-snap-glow {
+    animation: tourSnapGlow 3.8s ease-in-out infinite;
+}
+
+.tour-flag-pulse {
+    animation: tourFlagPulse 4s ease-in-out infinite;
+    transform-origin: center;
+}
+
+.tour-robot-drive {
+    animation: tourRobotDrive 4s ease-in-out infinite;
+}
+
+.tour-trail-draw {
+    stroke-dasharray: 220;
+    animation: tourTrailDraw 4s ease-in-out infinite;
+}
+
+.tour-usb-packet {
+    animation: tourUsbPacket 2.2s linear infinite;
+}
+
+.tour-code-highlight {
+    animation: tourCodeHighlight 3.2s ease-in-out infinite;
 }

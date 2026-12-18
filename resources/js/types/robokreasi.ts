@@ -87,6 +87,7 @@ export interface LocalProjectFile {
   version: typeof PROJECT_VERSION;
   projectName: string;
   character?: CharacterId;
+  accessories?: AccessoryId[];
   workspace: BlocklyWorkspaceData;
   savedAt?: string;  // ISO 8601 timestamp
 }
@@ -126,10 +127,12 @@ export const BLOCK_TYPES = {
   MOTION_STEP_LEFT: 'motion_step_left',
   MOTION_STOP: 'motion_stop',
   MOTION_SET_SPEED: 'motion_set_speed',
+  MOTION_FORWARD_UNTIL_LINE: 'motion_forward_until_line',
 
   // Kontrol
   CONTROL_REPEAT: 'control_repeat',
   CONTROL_FOREVER: 'control_forever',
+  CONTROL_REPEAT_UNTIL: 'control_repeat_until',
   CONTROL_IF: 'control_if',
   CONTROL_IF_ELSE: 'control_if_else',
 
@@ -183,8 +186,10 @@ export type ProgramStatus = 'idle' | 'running' | 'stopped' | 'error' | 'finished
 
 // ─── Simulator State ──────────────────────────────────────────────────────────
 
-export type CharacterId = 'robo' | 'bambang';
+export type CharacterId = 'robo' | 'bambang' | 'ev3';
 export type CostumeId = 'default' | 'walk_left' | 'walk_right' | 'mouth_open' | 'active';
+export type AccessoryId = 'topi' | 'peci' | 'mahkota' | 'kacamata' | 'selendang_batik';
+export type AccessorySlot = 'head' | 'eyes' | 'neck';
 
 export interface RobotState {
   x: number;          // posisi X di arena (pixels)
@@ -194,6 +199,7 @@ export interface RobotState {
   isMoving: boolean;
   character?: CharacterId; // karakter aktif (default: 'robo')
   costume?: CostumeId;
+  accessories?: AccessoryId[]; // aksesoris aktif pada karakter
   size?: number;       // ukuran persen (default: 100)
 }
 
@@ -224,9 +230,15 @@ export interface Line {
   width: number;
 }
 
+export interface TrailPoint {
+  x: number;
+  y: number;
+}
+
 export interface SimulatorState {
   robot: RobotState;
   arena: ArenaState;
+  trail?: TrailPoint[];
   displayText: string;
   programStatus: ProgramStatus;
   errorMessage: string | null;
@@ -251,6 +263,7 @@ export interface SimulatorAPI {
   geserKiri(langkah: number): Promise<void>;
   berhenti(): Promise<void>;
   aturKecepatan(kecepatan: number): void;
+  majuSampaiGaris?(): Promise<void>;
 
   // Sensor (mengembalikan nilai berdasarkan kondisi arena nyata)
   cekRintangan(): boolean;
@@ -288,6 +301,7 @@ export interface SimulatorAPI {
 
 export type WorkerInMessage =
   | { type: 'RUN'; code: string; config: RuntimeConfig; sensors?: { obstacle: boolean; line: boolean } }
+  | { type: 'SENSOR_UPDATE'; sensors: { obstacle: boolean; line: boolean } }
   | { type: 'STOP' };
 
 export type WorkerOutMessage =

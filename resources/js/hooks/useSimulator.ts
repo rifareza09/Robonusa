@@ -12,7 +12,7 @@ import {
   SimulationState,
 } from '../components/simulator/robotSimulator';
 import { ProgramRuntime } from '../lib/programRuntime';
-import type { ProgramStatus, SimulatorState, ArenaState, ArenaMode, CharacterId, CostumeId } from '../types/robokreasi';
+import type { ProgramStatus, SimulatorState, ArenaState, ArenaMode, CharacterId, CostumeId, AccessoryId } from '../types/robokreasi';
 
 // ─── State awal ───────────────────────────────────────────────────────────────
 
@@ -26,9 +26,11 @@ function createInitialState(arena: ArenaState): SimulatorState {
       isMoving: false,
       character: 'robo',
       costume: 'default',
+      accessories: [],
       size: 100,
     },
     arena,
+    trail: [{ x: arena.width / 2, y: arena.height / 2 }],
     displayText: '',
     programStatus: 'idle',
     errorMessage: null,
@@ -42,14 +44,21 @@ export interface UseSimulatorReturn {
   simulatorState: SimulatorState;
   programStatus: ProgramStatus;
   errorMessage: string | null;
+  clearError: () => void;
   isRunning: boolean;
   arenaMode: ArenaMode;
   setArenaMode: (mode: ArenaMode) => void;
+  addObstacle: (x: number, y: number) => boolean;
+  removeObstacle: (id: string) => void;
+  addLine: (x1: number, y1: number, x2: number, y2: number) => boolean;
+  removeLine: (id: string) => void;
   runProgram: (code: string, topBlocks: string[], allBlockTypes: string[]) => Promise<void>;
   stopProgram: () => void;
   resetSimulator: () => void;
   setCharacter: (character: CharacterId) => void;
   setCostume: (costume: CostumeId) => void;
+  toggleAccessory: (accessory: AccessoryId) => void;
+  setAccessories: (accessories: AccessoryId[]) => void;
   setSize: (size: number) => void;
 }
 
@@ -100,6 +109,7 @@ export function useSimulator(): UseSimulatorReturn {
       geserKiri: (l) => sim.geserKiri(l),
       berhenti: () => sim.berhenti(),
       aturKecepatan: (k) => sim.aturKecepatan(k),
+      majuSampaiGaris: () => sim.majuSampaiGaris(),
       aturKarakter: (k) => sim.aturKarakter(k),
       aturKostum: (c) => sim.aturKostum(c),
       gantiKostumBerikutnya: () => sim.gantiKostumBerikutnya(),
@@ -143,10 +153,33 @@ export function useSimulator(): UseSimulatorReturn {
         : createChallengeArena(mode, 500, 400);
 
     simulatorRef.current?.setArena(newArena);
+    runtimeRef.current?.syncSensors();
     setSimulatorState((prev) => ({
       ...prev,
       arena: newArena,
     }));
+  }, []);
+
+  const addObstacle = useCallback((x: number, y: number): boolean => {
+    const added = simulatorRef.current?.addObstacle(x, y);
+    runtimeRef.current?.syncSensors();
+    return Boolean(added);
+  }, []);
+
+  const removeObstacle = useCallback((id: string) => {
+    simulatorRef.current?.removeObstacle(id);
+    runtimeRef.current?.syncSensors();
+  }, []);
+
+  const addLine = useCallback((x1: number, y1: number, x2: number, y2: number): boolean => {
+    const added = simulatorRef.current?.addLine(x1, y1, x2, y2);
+    runtimeRef.current?.syncSensors();
+    return Boolean(added);
+  }, []);
+
+  const removeLine = useCallback((id: string) => {
+    simulatorRef.current?.removeLine(id);
+    runtimeRef.current?.syncSensors();
   }, []);
 
   const runProgram = useCallback(async (
@@ -171,12 +204,25 @@ export function useSimulator(): UseSimulatorReturn {
     setErrorMessage(null);
   }, []);
 
+  const clearError = useCallback(() => {
+    setErrorMessage(null);
+    setSimulatorState((prev) => ({ ...prev, errorMessage: null }));
+  }, []);
+
   const setCharacter = useCallback((character: CharacterId) => {
     simulatorRef.current?.aturKarakter(character);
   }, []);
 
   const setCostume = useCallback((costume: CostumeId) => {
     simulatorRef.current?.aturKostum(costume);
+  }, []);
+
+  const toggleAccessory = useCallback((accessory: AccessoryId) => {
+    simulatorRef.current?.toggleAksesoris(accessory);
+  }, []);
+
+  const setAccessories = useCallback((accessories: AccessoryId[]) => {
+    simulatorRef.current?.aturAksesoris(accessories);
   }, []);
 
   const setSize = useCallback((size: number) => {
@@ -187,14 +233,21 @@ export function useSimulator(): UseSimulatorReturn {
     simulatorState,
     programStatus,
     errorMessage,
+    clearError,
     isRunning: programStatus === 'running',
     arenaMode,
     setArenaMode,
+    addObstacle,
+    removeObstacle,
+    addLine,
+    removeLine,
     runProgram,
     stopProgram,
     resetSimulator,
     setCharacter,
     setCostume,
+    toggleAccessory,
+    setAccessories,
     setSize,
   };
 }

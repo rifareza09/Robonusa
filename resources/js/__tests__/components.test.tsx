@@ -8,6 +8,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { ProgramToolbar } from '../components/blockly/ProgramToolbar';
 import { ExampleProjectsPanel } from '../components/blockly/ExampleProjectsPanel';
 import { SimulatorCanvas } from '../components/simulator/SimulatorCanvas';
+import { InteractiveTourModal } from '../components/modals/InteractiveTourModal';
+import { CodeViewerPanel, translateProgramCode } from '../components/blockly/CodeViewerPanel';
 import { buildToolboxConfig } from '../components/blockly/toolboxConfig';
 import { createDefaultArena } from '../components/simulator/robotSimulator';
 import type { ExampleProject, SimulatorState } from '../types/robokreasi';
@@ -305,5 +307,133 @@ describe('SimulatorCanvas', () => {
       'src',
       '/images/bambang/pose_mouth_open.png'
     );
+  });
+
+  it('harus mendukung pemilihan karakter Mobil EV3 dan toggle aksesoris', () => {
+    const onCharacterChange = vi.fn();
+    const onToggleAccessory = vi.fn();
+    const ev3State: SimulatorState = {
+      ...dummyState,
+      robot: {
+        ...dummyState.robot,
+        character: 'ev3',
+        accessories: ['peci', 'selendang_batik'],
+      },
+    };
+    const { container } = render(
+      <SimulatorCanvas
+        state={ev3State}
+        programStatus="idle"
+        width={500}
+        height={400}
+        onCharacterChange={onCharacterChange}
+        onToggleAccessory={onToggleAccessory}
+      />
+    );
+
+    const ev3Btn = screen.getByRole('button', { name: 'Pilih karakter Mobil EV3' });
+    expect(ev3Btn).toHaveAttribute('aria-pressed', 'true');
+    const stageImage = container.querySelector('svg image');
+    expect(stageImage?.getAttribute('href')).toBe('/images/ev3/car_default.png');
+
+    const peciBtn = screen.getByRole('button', { name: 'Aksesoris Peci' });
+    const topiBtn = screen.getByRole('button', { name: 'Aksesoris Topi' });
+    const selendangBtn = screen.getByRole('button', { name: 'Aksesoris Selendang Batik' });
+    expect(peciBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(selendangBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(topiBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(topiBtn);
+    expect(onToggleAccessory).toHaveBeenCalledWith('topi');
+  });
+});
+
+describe('InteractiveTourModal (Panduan)', () => {
+  it('harus membuka panduan 4 langkah, navigasi Lanjut/Kembali, dan menutup dengan Selesai atau Escape', () => {
+    const onClose = vi.fn();
+    render(<InteractiveTourModal isOpen={true} onClose={onClose} />);
+
+    // Langkah 1
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText('Langkah 1 dari 4')).toBeInTheDocument();
+    expect(screen.getByText('Susun blok perintah')).toBeInTheDocument();
+
+    // Klik Lanjut ke langkah 2
+    fireEvent.click(screen.getByText('Lanjut →'));
+    expect(screen.getByText('Langkah 2 dari 4')).toBeInTheDocument();
+
+    // Klik Kembali ke langkah 1
+    fireEvent.click(screen.getByText('← Kembali'));
+    expect(screen.getByText('Langkah 1 dari 4')).toBeInTheDocument();
+
+    // Lompat ke langkah 4 lalu klik Selesai
+    fireEvent.click(screen.getByRole('button', { name: 'Langkah 4' }));
+    expect(screen.getByText('Langkah 4 dari 4')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Selesai'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // Tutup via Escape
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('CodeViewerPanel (Python, Java, JavaScript)', () => {
+  const sampleGeneratedCode = `
+"use strict";
+const __tasks__ = [];
+{
+  const __program__ = async () => {
+    while (true) {
+      if (__robot__.cekGaris()) {
+        await __robot__.maju(2);
+      } else {
+        await __robot__.mundur(2);
+        await __robot__.belokKanan(90);
+      }
+      await __robot__.tidur(20);
+    }
+  };
+  __tasks__.push(__program__());
+}
+await Promise.all(__tasks__);
+`;
+
+  it('harus menerjemahkan blok program dengan akurat ke Python, Java, dan JavaScript', () => {
+    const py = translateProgramCode(sampleGeneratedCode, 'python');
+    expect(py).toContain('while True:');
+    expect(py).toContain('if robot.di_atas_garis():');
+    expect(py).toContain('robot.maju(2)');
+    expect(py).toContain('robot.mundur(2)');
+    expect(py).toContain('robot.belok_kanan(90)');
+
+    const java = translateProgramCode(sampleGeneratedCode, 'java');
+    expect(java).toContain('public class ProgramRobot');
+    expect(java).toContain('while (true) {');
+    expect(java).toContain('if (robot.diAtasGaris()) {');
+    expect(java).toContain('robot.maju(2);');
+    expect(java).toContain('robot.belokKanan(90);');
+
+    const js = translateProgramCode(sampleGeneratedCode, 'javascript');
+    expect(js).toContain('async function ketikaBenderaHijauDiklik()');
+    expect(js).toContain('await robot.maju(2);');
+  });
+
+  it('harus berpindah tab antara Python, Java, dan JavaScript saat diklik', () => {
+    render(<CodeViewerPanel code={sampleGeneratedCode} onClose={vi.fn()} />);
+
+    // Default Python
+    expect(screen.getByRole('tab', { name: 'Python' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText(/while True:/)).toBeInTheDocument();
+
+    // Klik Java
+    fireEvent.click(screen.getByRole('tab', { name: 'Java' }));
+    expect(screen.getByRole('tab', { name: 'Java' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText(/public class ProgramRobot/)).toBeInTheDocument();
+
+    // Klik JavaScript
+    fireEvent.click(screen.getByRole('tab', { name: 'JavaScript' }));
+    expect(screen.getByRole('tab', { name: 'JavaScript' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText(/async function ketikaBenderaHijauDiklik/)).toBeInTheDocument();
   });
 });

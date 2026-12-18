@@ -77,6 +77,7 @@ function createRobotProxy(config: RuntimeConfig) {
     geserKiri: (langkah: number) => callRobotAPI('geserKiri', [langkah]),
     berhenti: () => callRobotAPI('berhenti', []),
     aturKecepatan: (kecepatan: number) => { void callRobotAPI('aturKecepatan', [kecepatan]); },
+    majuSampaiGaris: () => callRobotAPI('majuSampaiGaris', []),
     aturKostum: (kostum: string) => { void callRobotAPI('aturKostum', [kostum]); },
     gantiKostumBerikutnya: () => { void callRobotAPI('gantiKostumBerikutnya', []); },
     ubahUkuran: (perubahan: number) => { void callRobotAPI('ubahUkuran', [perubahan]); },
@@ -198,6 +199,12 @@ async function runProgram(code: string, config: RuntimeConfig): Promise<void> {
 
 self.addEventListener('message', async (event: MessageEvent<WorkerInMessage>) => {
   const msg = event.data;
+
+  if (msg.type === 'SENSOR_UPDATE') {
+    (self as unknown as { __sensorObstacle__: boolean }).__sensorObstacle__ = msg.sensors.obstacle;
+    (self as unknown as { __sensorLine__: boolean }).__sensorLine__ = msg.sensors.line;
+    return;
+  }
 
   if (msg.type === 'STOP') {
     cancelled = true;

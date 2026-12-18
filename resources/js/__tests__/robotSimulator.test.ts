@@ -290,4 +290,79 @@ describe('RobotSimulator — gerakan horizontal & tampilan kostum', () => {
     sim.aturKarakter('karakter_asing');
     expect(sim.getState().robot.character).toBe('robo');
   });
+
+  it('addObstacle dan removeObstacle menambah/menghapus rintangan yang terdeteksi sensor', () => {
+    const sim = new RobotSimulator(createDefaultArena(), () => {});
+    // Robot di (250, 200) menghadap atas (0°), awalnya tidak ada rintangan
+    expect(sim.cekRintangan()).toBe(false);
+
+    // Tidak boleh menaruh tepat di atas robot
+    expect(sim.addObstacle(250, 200)).toBeNull();
+
+    // Taruh rintangan tepat di depan robot (250, 145)
+    const obs = sim.addObstacle(250, 145);
+    expect(obs).not.toBeNull();
+    expect(sim.getState().arena.obstacles.length).toBe(1);
+    expect(sim.cekRintangan()).toBe(true);
+
+    // Hapus rintangan -> sensor kembali false
+    sim.removeObstacle(obs!.id);
+    expect(sim.getState().arena.obstacles.length).toBe(0);
+    expect(sim.cekRintangan()).toBe(false);
+  });
+
+  it('addLine dan removeLine menambah/menghapus garis lintasan yang terdeteksi sensor', () => {
+    const sim = new RobotSimulator(createDefaultArena(), () => {});
+    expect(sim.cekGaris()).toBe(false);
+
+    // Garis terlalu pendek ditolak
+    expect(sim.addLine(250, 200, 253, 200)).toBeNull();
+
+    // Tambah garis melewati posisi robot (250, 200)
+    const line = sim.addLine(200, 200, 300, 200);
+    expect(line).not.toBeNull();
+    expect(sim.getState().arena.lines.length).toBe(1);
+    expect(sim.cekGaris()).toBe(true);
+
+    // Hapus garis -> sensor kembali false
+    sim.removeLine(line!.id);
+    expect(sim.getState().arena.lines.length).toBe(0);
+    expect(sim.cekGaris()).toBe(false);
+  });
+
+  it('majuSampaiGaris harus berjalan sampai menyentuh garis lalu berhenti', async () => {
+    const sim = new RobotSimulator(createDefaultArena(), () => {});
+    // Taruh garis horizontal di atas posisi awal robot (250, 200 -> menuju y=130)
+    sim.addLine(150, 130, 350, 130);
+    expect(sim.cekGaris()).toBe(false);
+
+    await sim.majuSampaiGaris();
+    expect(sim.cekGaris()).toBe(true);
+    expect(Math.abs(sim.getState().robot.y - 130)).toBeLessThanOrEqual(11);
+    expect(sim.getState().robot.isMoving).toBe(false);
+  });
+
+  it('majuSampaiGaris harus berhenti aman di tepi panggung jika tidak ada garis', async () => {
+    const sim = new RobotSimulator(createDefaultArena(), () => {});
+    expect(sim.cekGaris()).toBe(false);
+
+    await sim.majuSampaiGaris();
+    expect(sim.cekGaris()).toBe(false);
+    expect(sim.getState().robot.y).toBeGreaterThanOrEqual(20);
+    expect(sim.getState().robot.isMoving).toBe(false);
+  });
+
+  it('trail harus merekam jejak lintasan robot saat bergerak dan bersih kembali saat reset', async () => {
+    const sim = new RobotSimulator(createDefaultArena(), () => {});
+    expect(sim.getState().trail.length).toBe(1);
+
+    await sim.maju(3);
+    expect(sim.getState().trail.length).toBeGreaterThan(1);
+    const lastPt = sim.getState().trail[sim.getState().trail.length - 1];
+    expect(lastPt.y).toBeLessThan(200);
+
+    sim.reset();
+    expect(sim.getState().trail.length).toBe(1);
+    expect(sim.getState().trail[0]).toEqual({ x: 250, y: 200 });
+  });
 });

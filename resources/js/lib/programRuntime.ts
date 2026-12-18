@@ -36,12 +36,12 @@ ALLOWED_BLOCK_TYPES.add('rk_text');
 // ─── Pesan error Bahasa Indonesia ────────────────────────────────────────────
 
 const ERROR_MESSAGES = {
-  NO_EVENT_START: '❌ Program harus dimulai dengan blok "ketika bendera hijau diklik".',
-  WORKER_NOT_SUPPORTED: '❌ Browser kamu tidak mendukung Web Worker. Gunakan browser yang lebih baru.',
-  MAX_ITERATIONS: '⚠️ Program dihentikan: terlalu banyak perulangan. Periksa loop "Selamanya" atau "Ulangi" kamu.',
-  TIMEOUT: '⚠️ Program dihentikan: waktu eksekusi terlalu lama.',
-  ROBOT_OUT_OF_BOUNDS: '⚠️ Robot keluar dari arena! Program dihentikan.',
-  unknownBlock: (type: string) => `❌ Blok tidak dikenal ditemukan: "${type}". Hapus blok tersebut dan coba lagi.`,
+  NO_EVENT_START: 'Program harus dimulai dengan blok "ketika bendera hijau diklik".',
+  WORKER_NOT_SUPPORTED: 'Browser kamu tidak mendukung Web Worker. Gunakan browser yang lebih baru.',
+  MAX_ITERATIONS: 'Program dihentikan karena perulangan terlalu banyak. Periksa blok "Selamanya" atau "Ulangi".',
+  TIMEOUT: 'Batas waktu simulasi (30 detik) tercapai. Klik Reset atau jalankan ulang program.',
+  ROBOT_OUT_OF_BOUNDS: 'Robot mencapai batas arena. Program dihentikan.',
+  unknownBlock: (type: string) => `Blok tidak dikenal ditemukan: "${type}". Hapus blok tersebut lalu coba lagi.`,
 } as const;
 
 // ─── Validator Program ────────────────────────────────────────────────────────
@@ -95,6 +95,19 @@ export class ProgramRuntime {
   /** Menghubungkan runtime dengan implementasi API simulator */
   connectSimulator(api: SimulatorAPI) {
     this.robotAPI = api;
+  }
+
+  /** Mengirim pembaruan sensor arena secara real-time ke Web Worker (saat garis/rintangan diubah) */
+  syncSensors() {
+    if (!this.worker || !this.robotAPI) return;
+    const msg: WorkerInMessage = {
+      type: 'SENSOR_UPDATE',
+      sensors: {
+        obstacle: this.robotAPI.cekRintangan(),
+        line: this.robotAPI.cekGaris(),
+      },
+    };
+    this.worker.postMessage(msg);
   }
 
   /** Apakah program sedang berjalan */
@@ -206,6 +219,10 @@ export class ProgramRuntime {
       },
       aturKecepatan: (kecepatan: number) => {
         api.aturKecepatan(kecepatan);
+      },
+      majuSampaiGaris: async () => {
+        checkCancelled();
+        return api.majuSampaiGaris?.();
       },
       aturKarakter: (karakter: string) => {
         api.aturKarakter?.(karakter);
@@ -442,6 +459,9 @@ export class ProgramRuntime {
           break;
         case 'aturKecepatan':
           this.robotAPI.aturKecepatan(args[0] as number);
+          break;
+        case 'majuSampaiGaris':
+          await this.robotAPI.majuSampaiGaris?.();
           break;
         case 'aturKostum':
           this.robotAPI.aturKostum(args[0] as string);

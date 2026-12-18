@@ -26,6 +26,7 @@ interface ProgramToolbarProps {
   isSavedLocally?: boolean;
   isDarkMode?: boolean;
   onToggleDarkMode?: () => void;
+  onDismissError?: () => void;
   ev3Connected?: boolean;
   ev3DeviceName?: string | null;
   onToggleEv3Connect?: () => void;
@@ -47,6 +48,7 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
   onNavigateHome,
   isDarkMode = false,
   onToggleDarkMode,
+  onDismissError,
   ev3Connected = false,
   ev3DeviceName = null,
   onToggleEv3Connect,
@@ -157,7 +159,13 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
               </button>
 
               {openMenu === 'file' && (
-                <div className="absolute left-0 top-full mt-1.5 w-48 rounded-xl border border-gray-200 bg-white text-gray-800 shadow-xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div
+                  className={`absolute left-0 top-full mt-1.5 w-48 rounded-xl border shadow-xl py-1 z-[70] animate-in fade-in zoom-in-95 duration-100 ${
+                    isDarkMode
+                      ? 'border-slate-700 bg-[#182235] text-slate-100'
+                      : 'border-gray-200 bg-white text-gray-800'
+                  }`}
+                >
                   <button
                     type="button"
                     id="btn-open-project"
@@ -165,9 +173,15 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
                       onImport();
                       setOpenMenu(null);
                     }}
-                    className="w-full text-left px-3.5 py-2.5 flex items-center gap-2 hover:bg-gray-100 text-gray-800 transition-colors cursor-pointer"
+                    className={`w-full text-left px-3.5 py-2.5 flex items-center gap-2 transition-colors cursor-pointer ${
+                      isDarkMode
+                        ? 'hover:bg-slate-700/70 text-slate-100'
+                        : 'hover:bg-gray-100 text-gray-800'
+                    }`}
                   >
-                    <span>📂</span>
+                    <svg className="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+                    </svg>
                     <span className="font-medium">Buka proyek</span>
                   </button>
                   <button
@@ -177,9 +191,17 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
                       handleExport();
                       setOpenMenu(null);
                     }}
-                    className="w-full text-left px-3.5 py-2.5 flex items-center gap-2 hover:bg-gray-100 text-gray-800 transition-colors cursor-pointer"
+                    className={`w-full text-left px-3.5 py-2.5 flex items-center gap-2 transition-colors cursor-pointer ${
+                      isDarkMode
+                        ? 'hover:bg-slate-700/70 text-slate-100'
+                        : 'hover:bg-gray-100 text-gray-800'
+                    }`}
                   >
-                    <span>💾</span>
+                    <svg className="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                      <polyline points="17 21 17 13 7 13 7 21" />
+                      <polyline points="7 3 7 8 15 8" />
+                    </svg>
                     <span className="font-medium">Simpan proyek</span>
                   </button>
                 </div>
@@ -204,7 +226,13 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
               </button>
 
               {openMenu === 'edit' && (
-                <div className="absolute left-0 top-full mt-1.5 w-52 rounded-xl border border-gray-200 bg-white text-gray-800 shadow-xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div
+                  className={`absolute left-0 top-full mt-1.5 w-52 rounded-xl border shadow-xl py-1 z-[70] animate-in fade-in zoom-in-95 duration-100 ${
+                    isDarkMode
+                      ? 'border-slate-700 bg-[#182235] text-slate-100'
+                      : 'border-gray-200 bg-white text-gray-800'
+                  }`}
+                >
                   <button
                     type="button"
                     id="menu-undo"
@@ -217,15 +245,20 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
                     disabled={!canUndo}
                     className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between transition-colors ${
                       canUndo
-                        ? 'hover:bg-gray-100 text-gray-800 cursor-pointer'
+                        ? (isDarkMode
+                            ? 'hover:bg-slate-700/70 text-slate-100 cursor-pointer'
+                            : 'hover:bg-gray-100 text-gray-800 cursor-pointer')
                         : 'opacity-40 cursor-not-allowed text-gray-400'
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span>↩️</span>
+                      <svg className="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 7v6h6" />
+                        <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+                      </svg>
                       <span className="font-medium">Urungkan</span>
                     </div>
-                    <span className="text-[10px] text-gray-400 font-mono">Ctrl+Z</span>
+                    <span className={`text-[10px] font-mono ${isDarkMode ? 'text-slate-400' : 'text-gray-400'}`}>Ctrl+Z</span>
                   </button>
                   <button
                     type="button"
@@ -239,15 +272,20 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
                     disabled={!canRedo}
                     className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between transition-colors ${
                       canRedo
-                        ? 'hover:bg-gray-100 text-gray-800 cursor-pointer'
+                        ? (isDarkMode
+                            ? 'hover:bg-slate-700/70 text-slate-100 cursor-pointer'
+                            : 'hover:bg-gray-100 text-gray-800 cursor-pointer')
                         : 'opacity-40 cursor-not-allowed text-gray-400'
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span>↪️</span>
+                      <svg className="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 7v6h-6" />
+                        <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
+                      </svg>
                       <span className="font-medium">Ulangi</span>
                     </div>
-                    <span className="text-[10px] text-gray-400 font-mono">Ctrl+Y</span>
+                    <span className={`text-[10px] font-mono ${isDarkMode ? 'text-slate-400' : 'text-gray-400'}`}>Ctrl+Y</span>
                   </button>
                 </div>
               )}
@@ -271,7 +309,13 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
               </button>
 
               {openMenu === 'learn' && (
-                <div className="absolute left-0 top-full mt-1.5 w-52 rounded-xl border border-gray-200 bg-white text-gray-800 shadow-xl py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div
+                  className={`absolute left-0 top-full mt-1.5 w-52 rounded-xl border shadow-xl py-1 z-[70] animate-in fade-in zoom-in-95 duration-100 ${
+                    isDarkMode
+                      ? 'border-slate-700 bg-[#182235] text-slate-100'
+                      : 'border-gray-200 bg-white text-gray-800'
+                  }`}
+                >
                   {onOpenExamplesModal && (
                     <button
                       type="button"
@@ -280,9 +324,18 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
                         onOpenExamplesModal();
                         setOpenMenu(null);
                       }}
-                      className="w-full text-left px-3.5 py-2.5 flex items-center gap-2 hover:bg-gray-100 text-gray-800 transition-colors cursor-pointer"
+                      className={`w-full text-left px-3.5 py-2.5 flex items-center gap-2 transition-colors cursor-pointer ${
+                        isDarkMode
+                          ? 'hover:bg-slate-700/70 text-slate-100'
+                          : 'hover:bg-gray-100 text-gray-800'
+                      }`}
                     >
-                      <span>💡</span>
+                      <svg className="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="14" y="14" width="7" height="7" rx="1" />
+                      </svg>
                       <span className="font-medium">Contoh Proyek</span>
                     </button>
                   )}
@@ -294,9 +347,16 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
                         onOpenGuide();
                         setOpenMenu(null);
                       }}
-                      className="w-full text-left px-3.5 py-2.5 flex items-center gap-2 hover:bg-gray-100 text-gray-800 transition-colors cursor-pointer"
+                      className={`w-full text-left px-3.5 py-2.5 flex items-center gap-2 transition-colors cursor-pointer ${
+                        isDarkMode
+                          ? 'hover:bg-slate-700/70 text-slate-100'
+                          : 'hover:bg-gray-100 text-gray-800'
+                      }`}
                     >
-                      <span>📖</span>
+                      <svg className="w-4 h-4 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                      </svg>
                       <span className="font-medium">Panduan</span>
                     </button>
                   )}
@@ -368,7 +428,11 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
               className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-emerald-950 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
               title="Simpan program ke memori Brick EV3 agar bisa dijalankan tanpa kabel USB"
             >
-              <span>⬆️</span>
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
               <span>Simpan ke EV3</span>
             </button>
           )}
@@ -388,7 +452,16 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
                   : 'Hubungkan LEGO Mindstorms EV3 lewat kabel USB (Chrome/Edge)'
               }
             >
-              <span className="text-xs">{ev3Connected ? '🟢' : '🔌'}</span>
+              {ev3Connected ? (
+                <span className="w-2 h-2 rounded-full bg-lime-300 flex-shrink-0" />
+              ) : (
+                <svg className="w-3.5 h-3.5 opacity-90 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22v-5" />
+                  <path d="M9 8V2" />
+                  <path d="M15 8V2" />
+                  <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z" />
+                </svg>
+              )}
               <span>{ev3Connected ? 'EV3 Terhubung' : 'Hubungkan EV3 (USB)'}</span>
             </button>
           )}
@@ -399,19 +472,62 @@ export const ProgramToolbar: React.FC<ProgramToolbarProps> = ({
               className="p-2 rounded-lg text-xs text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
               title={isDarkMode ? 'Mode Terang' : 'Mode Gelap'}
             >
-              {isDarkMode ? '☀️' : '🌙'}
+              {isDarkMode ? (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              )}
             </button>
           )}
         </div>
       </div>
 
-      {/* Banner Pesan Kesalahan jika ada */}
+      {/* Notifikasi Peringatan/Kesalahan yang Lembut & Bisa Ditutup */}
       {errorMessage && (
-        <div className="px-5 py-2 bg-red-600 text-white text-xs font-semibold flex items-center justify-between animate-in fade-in">
-          <div className="flex items-center gap-1.5">
-            <span>⚠️</span>
-            <span>{errorMessage}</span>
+        <div
+          role="alert"
+          className={`px-5 py-2 text-xs font-medium border-t flex items-center justify-between gap-3 ${
+            isDarkMode
+              ? 'bg-slate-900/95 border-amber-500/30 text-amber-200'
+              : 'bg-amber-50 border-amber-200 text-amber-950'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <svg
+              className={`w-4 h-4 flex-shrink-0 ${isDarkMode ? 'text-amber-400' : 'text-amber-600'}`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span className="truncate">{errorMessage}</span>
           </div>
+          {onDismissError && (
+            <button
+              type="button"
+              onClick={onDismissError}
+              className={`px-2 py-0.5 rounded-md text-xs font-bold transition-colors cursor-pointer flex-shrink-0 ${
+                isDarkMode
+                  ? 'text-amber-300/80 hover:text-amber-100 hover:bg-slate-800'
+                  : 'text-amber-700 hover:text-amber-950 hover:bg-amber-100'
+              }`}
+              title="Tutup pesan"
+              aria-label="Tutup pesan"
+            >
+              ✕
+            </button>
+          )}
         </div>
       )}
     </div>

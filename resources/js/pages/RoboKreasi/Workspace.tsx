@@ -50,7 +50,6 @@ const Workspace: React.FC<WorkspacePageProps> = ({
   const [isOpenModalOpen, setIsOpenModalOpen] = useState(false);
   const [isExamplesModalOpen, setIsExamplesModalOpen] = useState(false);
   const [isCodeViewerOpen, setIsCodeViewerOpen] = useState(false);
-  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isTourModalOpen, setIsTourModalOpen] = useState(false);
   const [generatedCode, setGeneratedCode] = useState<string>('');
   const [missionTip, setMissionTip] = useState<{ title: string; desc: string } | null>(null);
@@ -107,13 +106,20 @@ const Workspace: React.FC<WorkspacePageProps> = ({
     simulatorState,
     programStatus,
     errorMessage,
+    clearError,
     arenaMode,
     setArenaMode,
+    addObstacle,
+    removeObstacle,
+    addLine,
+    removeLine,
     runProgram,
     stopProgram,
     resetSimulator,
     setCharacter,
     setCostume,
+    toggleAccessory,
+    setAccessories,
     setSize,
   } = useSimulator();
 
@@ -127,39 +133,39 @@ const Workspace: React.FC<WorkspacePageProps> = ({
   const handleToggleEv3Connect = useCallback(async () => {
     if (ev3UsbClient.isConnected()) {
       await ev3UsbClient.disconnect();
-      showNotification('🔌 Koneksi LEGO EV3 diputus.');
+      showNotification('Koneksi LEGO EV3 diputus.');
       return;
     }
     const res = await ev3UsbClient.connect();
     if (res.ok) {
-      showNotification(`✅ ${res.deviceName || 'LEGO EV3'} terhubung lewat USB!`);
+      showNotification(`${res.deviceName || 'LEGO EV3'} terhubung lewat USB.`);
     } else if (res.error) {
-      showNotification(`⚠️ ${res.error}`);
+      showNotification(res.error);
     }
   }, [showNotification]);
 
   const handleUploadToEv3 = useCallback(async () => {
     if (!workspace) {
-      showNotification('❌ Workspace belum siap.');
+      showNotification('Workspace belum siap.');
       return;
     }
     if (!ev3UsbClient.isConnected()) {
-      showNotification('⚠️ Hubungkan EV3 lewat USB terlebih dahulu.');
+      showNotification('Hubungkan EV3 lewat USB terlebih dahulu.');
       return;
     }
 
     const compiled = compileWorkspaceToEv3Rbf(workspace);
     if (!compiled.ok || !compiled.rbf) {
-      showNotification(`⚠️ ${compiled.error || 'Gagal mengompilasi program EV3.'}`);
+      showNotification(compiled.error || 'Gagal mengompilasi program EV3.');
       return;
     }
 
     const safeName = sanitizeEv3ProjectName(projectName);
     const uploadRes = await ev3UsbClient.uploadRbfProgram(safeName, compiled.rbf);
     if (uploadRes.ok) {
-      showNotification(`✅ Tersimpan di EV3! Buka menu Projects → ${safeName} di layar Brick EV3.`);
+      showNotification(`Tersimpan di EV3. Buka menu Projects → ${safeName} di layar Brick EV3.`);
     } else {
-      showNotification(`❌ ${uploadRes.error || 'Gagal menyimpan ke EV3.'}`);
+      showNotification(uploadRes.error || 'Gagal menyimpan ke EV3.');
     }
   }, [workspace, projectName, showNotification]);
 
@@ -168,29 +174,41 @@ const Workspace: React.FC<WorkspacePageProps> = ({
   const handleRun = useCallback(async () => {
     const result = getCode?.();
     if (!result) {
-      showNotification('❌ Tidak dapat membuat program. Workspace mungkin kosong.');
+      showNotification('Tidak dapat membuat program. Workspace mungkin kosong.');
       return;
     }
+    if (
+      (result.allBlockTypes.includes('sensor_line') ||
+        result.allBlockTypes.includes('motion_forward_until_line')) &&
+      simulatorState.arena.lines.length === 0
+    ) {
+      showNotification('Program memakai sensor garis. Pilih Arena "Garis" atau klik "+ Garis" untuk menggambar lintasan.');
+    }
     await runProgram(result.code, result.topBlocks, result.allBlockTypes);
-  }, [getCode, runProgram, showNotification]);
+  }, [getCode, runProgram, simulatorState.arena.lines.length, showNotification]);
 
   const handleExport = useCallback((name: string) => {
     if (!workspace) {
-      showNotification('❌ Workspace belum siap.');
+      showNotification('Workspace belum siap.');
       return;
     }
     try {
-      exportProjectAsJSON(workspace, name, simulatorState.robot.character);
+      exportProjectAsJSON(
+        workspace,
+        name,
+        simulatorState.robot.character,
+        simulatorState.robot.accessories
+      );
       setIsSavedLocally(true);
-      showNotification(`✅ Proyek "${name}" berhasil diunduh ke komputer!`);
+      showNotification(`Proyek "${name}" berhasil diunduh ke komputer.`);
     } catch {
-      showNotification('❌ Gagal menyimpan proyek. Silakan coba lagi.');
+      showNotification('Gagal menyimpan proyek. Silakan coba lagi.');
     }
-  }, [workspace, simulatorState.robot.character, showNotification]);
+  }, [workspace, simulatorState.robot.character, simulatorState.robot.accessories, showNotification]);
 
   const handleFileImport = useCallback((file: File) => {
     if (!workspace) {
-      showNotification('❌ Workspace belum siap.');
+      showNotification('Workspace belum siap.');
       return;
     }
     importProjectFromSelectedFile(file, workspace, (result) => {
@@ -198,17 +216,18 @@ const Workspace: React.FC<WorkspacePageProps> = ({
         if (result.projectName) setProjectName(result.projectName);
         resetSimulator();
         if (result.character) setCharacter(result.character);
+        if (result.accessories) setAccessories(result.accessories);
         setIsSavedLocally(true);
-        showNotification(`✅ Proyek "${result.projectName ?? 'Proyek'}" berhasil dibuka!`);
+        showNotification(`Proyek "${result.projectName ?? 'Proyek'}" berhasil dibuka.`);
       } else {
-        showNotification(result.error ?? '❌ Gagal membuka berkas.');
+        showNotification(result.error ?? 'Gagal membuka berkas.');
       }
     });
-  }, [workspace, resetSimulator, setCharacter, showNotification]);
+  }, [workspace, resetSimulator, setCharacter, setAccessories, showNotification]);
 
   const handleLoadExample = useCallback((project: ExampleProject) => {
     if (!workspace) {
-      showNotification('❌ Workspace belum siap.');
+      showNotification('Workspace belum siap.');
       return;
     }
     const result = loadExampleProject(workspace, project.workspace_json);
@@ -222,17 +241,17 @@ const Workspace: React.FC<WorkspacePageProps> = ({
       resetSimulator();
 
       // Sesuaikan arena latihan sesuai jenis proyek contoh
-      if (project.slug === 'menghindari-rintangan-virtual') {
+      if (project.slug.includes('rintangan')) {
         setArenaMode('obstacles');
-      } else if (project.slug === 'robot-pemilih-jalur') {
+      } else if (project.slug.includes('garis') || project.slug.includes('jalur')) {
         setArenaMode('lines');
       } else {
         setArenaMode('empty');
       }
 
-      showNotification(`✅ Proyek contoh "${project.name}" berhasil dimuat!`);
+      showNotification(`Proyek contoh "${project.name}" berhasil dimuat.`);
     } else {
-      showNotification(result.error ?? '❌ Gagal memuat proyek contoh.');
+      showNotification(result.error ?? 'Gagal memuat proyek contoh.');
     }
   }, [workspace, resetSimulator, setArenaMode, showNotification]);
 
@@ -335,8 +354,8 @@ const Workspace: React.FC<WorkspacePageProps> = ({
 
       {/* Layout Utama Full Screen PictoBlox */}
       <div className={`flex flex-col h-screen ${isDarkMode ? 'dark bg-[#0F172A] text-gray-100' : 'bg-[#F0F2F5] text-gray-800'} overflow-hidden font-sans`}>
-        {/* Header Navigasi PictoBlox */}
-        <header className="flex-shrink-0">
+        {/* Header Navigasi */}
+        <header className="flex-shrink-0 relative z-[60]">
           <ProgramToolbar
             programStatus={programStatus}
             canUndo={canUndo}
@@ -357,6 +376,7 @@ const Workspace: React.FC<WorkspacePageProps> = ({
             isSavedLocally={isSavedLocally}
             isDarkMode={isDarkMode}
             onToggleDarkMode={toggleDarkMode}
+            onDismissError={clearError}
             ev3Connected={ev3Connected}
             ev3DeviceName={ev3DeviceName}
             onToggleEv3Connect={handleToggleEv3Connect}
@@ -392,7 +412,9 @@ const Workspace: React.FC<WorkspacePageProps> = ({
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
-            <span>🤖</span>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
             <span>Simulasi</span>
           </button>
         </div>
@@ -402,7 +424,7 @@ const Workspace: React.FC<WorkspacePageProps> = ({
           {/* Kolom Tengah: Editor Blok Blockly */}
           <div
             id="block-category-panel"
-            className={`flex-1 min-w-0 ${isDarkMode ? 'bg-[#1E293B] border-gray-800' : 'bg-white border-gray-200/90'} rounded-2xl shadow-sm overflow-hidden border ${
+            className={`flex-1 min-w-0 ${isDarkMode ? 'bg-[#182235] border-slate-700/80' : 'bg-white border-gray-200/90'} rounded-2xl shadow-sm overflow-hidden border ${
               mobileTab === 'program' ? 'flex' : 'hidden lg:flex'
             } flex-col`}
           >
@@ -410,20 +432,31 @@ const Workspace: React.FC<WorkspacePageProps> = ({
 
             {/* Banner Misi/Tantangan Sesuai Figma (jika ada proyek contoh aktif) */}
             {missionTip && (
-              <div className="mx-4 mt-2.5 mb-1 p-3 bg-gradient-to-r from-blue-50/90 to-indigo-50/70 rounded-2xl border border-blue-200/80 flex items-center justify-between text-xs shadow-2xs animate-in fade-in slide-in-from-top-2 duration-150">
+              <div
+                className={`mx-4 mt-2.5 mb-1 p-3 rounded-2xl border flex items-center justify-between text-xs shadow-2xs animate-in fade-in slide-in-from-top-2 duration-150 ${
+                  isDarkMode
+                    ? 'bg-slate-800/90 border-slate-700 text-slate-100'
+                    : 'bg-gradient-to-r from-blue-50/90 to-indigo-50/70 border-blue-200/80'
+                }`}
+              >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-xs flex-shrink-0">
-                    🎯
+                  <div className="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-xs flex-shrink-0">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="9" />
+                      <circle cx="12" cy="12" r="4" />
+                    </svg>
                   </div>
                   <div className="min-w-0">
-                    <h4 className="font-bold text-gray-900 text-xs truncate">{missionTip.title}</h4>
-                    <p className="text-gray-600 text-[11px] mt-0.5 line-clamp-1">{missionTip.desc}</p>
+                    <h4 className={`font-bold text-xs truncate ${isDarkMode ? 'text-slate-100' : 'text-gray-900'}`}>{missionTip.title}</h4>
+                    <p className={`text-[11px] mt-0.5 line-clamp-1 ${isDarkMode ? 'text-slate-400' : 'text-gray-600'}`}>{missionTip.desc}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMissionTip(null)}
-                  className="text-gray-400 hover:text-gray-600 p-1 text-xs rounded-lg transition-colors cursor-pointer flex-shrink-0 ml-2"
+                  className={`p-1 text-xs rounded-lg transition-colors cursor-pointer flex-shrink-0 ml-2 ${
+                    isDarkMode ? 'text-slate-400 hover:text-slate-200' : 'text-gray-400 hover:text-gray-600'
+                  }`}
                   title="Sembunyikan panduan misi"
                 >
                   ✕
@@ -440,12 +473,22 @@ const Workspace: React.FC<WorkspacePageProps> = ({
               />
 
               {/* Floating Action Controls PictoBlox (Undo, Redo, Zoom) */}
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-1.5 bg-white/95 backdrop-blur-xs p-1.5 rounded-2xl border border-gray-200 shadow-md">
+              <div
+                className={`absolute right-3 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-1.5 backdrop-blur-xs p-1.5 rounded-2xl border shadow-md transition-colors ${
+                  isDarkMode
+                    ? 'bg-[#182235]/95 border-slate-700'
+                    : 'bg-white/95 border-gray-200'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={undo}
                   disabled={!canUndo}
-                  className="w-8 h-8 rounded-xl flex items-center justify-center text-gray-700 hover:bg-purple-50 hover:text-purple-700 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer text-sm"
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer text-sm ${
+                    isDarkMode
+                      ? 'text-slate-200 hover:bg-slate-700 hover:text-emerald-300'
+                      : 'text-gray-700 hover:bg-purple-50 hover:text-purple-700'
+                  }`}
                   title="Urungkan (Ctrl+Z)"
                 >
                   ↶
@@ -454,16 +497,24 @@ const Workspace: React.FC<WorkspacePageProps> = ({
                   type="button"
                   onClick={redo}
                   disabled={!canRedo}
-                  className="w-8 h-8 rounded-xl flex items-center justify-center text-gray-700 hover:bg-purple-50 hover:text-purple-700 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer text-sm"
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer text-sm ${
+                    isDarkMode
+                      ? 'text-slate-200 hover:bg-slate-700 hover:text-emerald-300'
+                      : 'text-gray-700 hover:bg-purple-50 hover:text-purple-700'
+                  }`}
                   title="Ulangi (Ctrl+Y)"
                 >
                   ↷
                 </button>
-                <div className="h-px bg-gray-200 mx-1" />
+                <div className={`h-px mx-1 ${isDarkMode ? 'bg-slate-700' : 'bg-gray-200'}`} />
                 <button
                   type="button"
                   onClick={() => workspace?.zoomCenter(1)}
-                  className="w-8 h-8 rounded-xl flex items-center justify-center text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors cursor-pointer text-sm font-bold"
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer text-sm font-bold ${
+                    isDarkMode
+                      ? 'text-slate-200 hover:bg-slate-700 hover:text-emerald-300'
+                      : 'text-gray-700 hover:bg-purple-50 hover:text-purple-700'
+                  }`}
                   title="Perbesar (Zoom In)"
                 >
                   +
@@ -471,7 +522,11 @@ const Workspace: React.FC<WorkspacePageProps> = ({
                 <button
                   type="button"
                   onClick={() => workspace?.zoomCenter(-1)}
-                  className="w-8 h-8 rounded-xl flex items-center justify-center text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors cursor-pointer text-sm font-bold"
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer text-sm font-bold ${
+                    isDarkMode
+                      ? 'text-slate-200 hover:bg-slate-700 hover:text-emerald-300'
+                      : 'text-gray-700 hover:bg-purple-50 hover:text-purple-700'
+                  }`}
                   title="Perkecil (Zoom Out)"
                 >
                   −
@@ -482,7 +537,11 @@ const Workspace: React.FC<WorkspacePageProps> = ({
                     workspace?.setScale(0.9);
                     workspace?.scrollCenter();
                   }}
-                  className="w-8 h-8 rounded-xl flex items-center justify-center text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors cursor-pointer text-sm font-bold"
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer text-sm font-bold ${
+                    isDarkMode
+                      ? 'text-slate-200 hover:bg-slate-700 hover:text-emerald-300'
+                      : 'text-gray-700 hover:bg-purple-50 hover:text-purple-700'
+                  }`}
                   title="Reset Zoom"
                 >
                   =
@@ -499,6 +558,7 @@ const Workspace: React.FC<WorkspacePageProps> = ({
               <CodeViewerPanel
                 code={generatedCode}
                 onClose={() => setIsCodeViewerOpen(false)}
+                isDarkMode={isDarkMode}
               />
             ) : (
               <>
@@ -510,13 +570,29 @@ const Workspace: React.FC<WorkspacePageProps> = ({
                     height={400}
                     arenaMode={arenaMode}
                     onArenaModeChange={setArenaMode}
+                    onAddObstacle={(x, y) => {
+                      const ok = addObstacle(x, y);
+                      if (!ok) {
+                        showNotification('Tidak bisa menaruh rintangan tepat di atas posisi karakter.');
+                      }
+                    }}
+                    onRemoveObstacle={removeObstacle}
+                    onAddLine={(x1, y1, x2, y2) => {
+                      const ok = addLine(x1, y1, x2, y2);
+                      if (!ok) {
+                        showNotification('Garis terlalu pendek. Klik dua titik yang sedikit lebih berjauhan.');
+                      }
+                    }}
+                    onRemoveLine={removeLine}
                     onRun={handleRun}
                     onStop={stopProgram}
                     onReset={resetSimulator}
                     onCharacterChange={setCharacter}
                     onCostumeChange={setCostume}
+                    onToggleAccessory={toggleAccessory}
                     onSizeChange={setSize}
                     onToggleCodeViewer={handleToggleCodeViewer}
+                    isDarkMode={isDarkMode}
                   />
                 </div>
               </>
@@ -527,17 +603,19 @@ const Workspace: React.FC<WorkspacePageProps> = ({
 
       {/* ─── Modal Dialogs (Sesuai Figma) ─────────────────────────────────── */}
 
-      {/* Modal Tur Panduan Interaktif 3 Langkah Sesuai Figma */}
+      {/* Modal Tur Panduan Interaktif 3 Langkah */}
       <InteractiveTourModal
         isOpen={isTourModalOpen}
         onClose={() => setIsTourModalOpen(false)}
+        isDarkMode={isDarkMode}
       />
 
-      {/* Modal Konfirmasi Buka Proyek Lain / Keluar (Unsaved Changes) Sesuai Figma */}
+      {/* Modal Konfirmasi Buka Proyek Lain / Keluar (Unsaved Changes) */}
       <UnsavedChangesModal
         isOpen={unsavedConfirmation.isOpen}
         mode={unsavedConfirmation.mode}
         projectName={projectName}
+        isDarkMode={isDarkMode}
         onSaveAndProceed={() => {
           handleExport(projectName);
           const act = unsavedConfirmation.pendingAction;
@@ -558,6 +636,7 @@ const Workspace: React.FC<WorkspacePageProps> = ({
       <SaveProjectModal
         isOpen={isSaveModalOpen}
         initialProjectName={projectName}
+        isDarkMode={isDarkMode}
         onClose={() => setIsSaveModalOpen(false)}
         onSave={(name) => {
           setProjectName(name);
@@ -568,6 +647,7 @@ const Workspace: React.FC<WorkspacePageProps> = ({
       {/* Modal Buka Proyek */}
       <OpenProjectModal
         isOpen={isOpenModalOpen}
+        isDarkMode={isDarkMode}
         onClose={() => setIsOpenModalOpen(false)}
         onFileSelect={handleFileImport}
       />
@@ -576,61 +656,10 @@ const Workspace: React.FC<WorkspacePageProps> = ({
       <ExampleProjectsModal
         isOpen={isExamplesModalOpen}
         projects={exampleProjects}
+        isDarkMode={isDarkMode}
         onClose={() => setIsExamplesModalOpen(false)}
         onSelectProject={handleLoadExample}
       />
-
-      {/* Modal Panduan Interaktif */}
-      {isGuideOpen && guides.length > 0 && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
-            {/* Header Modal */}
-            <div className="p-5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="text-2xl">📖</span>
-                <div>
-                  <h3 className="font-bold text-lg leading-tight">{guides[0].title}</h3>
-                  <p className="text-xs text-blue-100 mt-0.5">{guides[0].description}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsGuideOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white font-bold transition-colors cursor-pointer"
-                title="Tutup"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* List Langkah */}
-            <div className="p-6 overflow-y-auto divide-y divide-gray-100 flex-1 space-y-4">
-              {guides[0].steps.map((step) => (
-                <div key={step.id} className="pt-4 first:pt-0 flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-sm flex-shrink-0 mt-0.5">
-                    {step.step_number}
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-bold text-gray-800 text-sm">{step.title}</h4>
-                    <p className="text-sm text-gray-600 mt-1 leading-relaxed">{step.instruction}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Footer Modal */}
-            <div className="p-4 bg-gray-50 border-t border-gray-200 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setIsGuideOpen(false)}
-                className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition-colors shadow-sm"
-              >
-                Mengerti, Mulai Belajar! 🚀
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 };

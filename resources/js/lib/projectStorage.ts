@@ -10,8 +10,9 @@ import type {
   LocalProjectFile,
   BlocklyWorkspaceData,
   CharacterId,
+  AccessoryId,
 } from '../types/robokreasi';
-import { VALID_CHARACTERS } from '../components/simulator/characters';
+import { VALID_ACCESSORIES, VALID_CHARACTERS } from '../components/simulator/characters';
 import {
   PROJECT_FORMAT,
   PROJECT_VERSION,
@@ -36,7 +37,8 @@ const VALID_BLOCK_TYPES = new Set<string>([
 export function exportProjectAsJSON(
   workspace: Blockly.Workspace,
   projectName: string,
-  character?: CharacterId
+  character?: CharacterId,
+  accessories?: AccessoryId[]
 ): void {
   const workspaceData = Blockly.serialization.workspaces.save(workspace) as BlocklyWorkspaceData;
 
@@ -45,6 +47,7 @@ export function exportProjectAsJSON(
     version: PROJECT_VERSION,
     projectName: sanitizeProjectName(projectName),
     ...(character ? { character } : {}),
+    ...(accessories && accessories.length > 0 ? { accessories } : {}),
     workspace: workspaceData,
     savedAt: new Date().toISOString(),
   };
@@ -69,6 +72,7 @@ export interface ImportResult {
   success: boolean;
   projectName?: string;
   character?: CharacterId;
+  accessories?: AccessoryId[];
   error?: string;
 }
 
@@ -157,7 +161,15 @@ export function importProjectFromSelectedFile(
         project.character && VALID_CHARACTERS.includes(project.character)
           ? project.character
           : undefined;
-      onResult({ success: true, projectName: project.projectName, character: validCharacter });
+      const validAccessories = Array.isArray(project.accessories)
+        ? project.accessories.filter((id): id is AccessoryId => VALID_ACCESSORIES.includes(id))
+        : undefined;
+      onResult({
+        success: true,
+        projectName: project.projectName,
+        character: validCharacter,
+        accessories: validAccessories,
+      });
     } catch (err) {
       onResult({
         success: false,

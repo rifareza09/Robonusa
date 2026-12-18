@@ -128,6 +128,10 @@ javascriptGenerator.forBlock[BLOCK_TYPES.MOTION_SET_SPEED] = function (
   return `__robot__.aturKecepatan(${speed});\n`;
 };
 
+javascriptGenerator.forBlock[BLOCK_TYPES.MOTION_FORWARD_UNTIL_LINE] = function () {
+  return `await __robot__.majuSampaiGaris();\n`;
+};
+
 // ─── KONTROL ──────────────────────────────────────────────────────────────────
 
 javascriptGenerator.forBlock[BLOCK_TYPES.CONTROL_REPEAT] = function (
@@ -158,6 +162,23 @@ javascriptGenerator.forBlock[BLOCK_TYPES.CONTROL_FOREVER] = function (
     `  await __robot__.tidur(50);\n` +
     `  __iterasi__++;\n` +
     `  if (__iterasi__ > __maxIterasi__) throw new Error('Loop selamanya mencapai batas. Program dihentikan.');\n` +
+    `${body}` +
+    `}\n`
+  );
+};
+
+javascriptGenerator.forBlock[BLOCK_TYPES.CONTROL_REPEAT_UNTIL] = function (
+  block: Blockly.Block,
+  generator: typeof javascriptGenerator
+) {
+  const condition = generator.valueToCode(block, 'CONDITION', Order.NONE) || 'true';
+  const body = generator.statementToCode(block, 'DO') || '';
+  return (
+    `while (!(${condition})) {\n` +
+    `  __robot__.cekDibatalkan();\n` +
+    `  await __robot__.tidur(30);\n` +
+    `  __iterasi__++;\n` +
+    `  if (__iterasi__ > __maxIterasi__) throw new Error('Loop ulangi-sampai mencapai batas. Program dihentikan.');\n` +
     `${body}` +
     `}\n`
   );

@@ -173,6 +173,18 @@ Blockly.Blocks[BLOCK_TYPES.MOTION_STOP] = {
   },
 };
 
+Blockly.Blocks[BLOCK_TYPES.MOTION_FORWARD_UNTIL_LINE] = {
+  init(this: Blockly.Block) {
+    this.appendDummyInput()
+      .appendField('Maju sampai bertemu garis');
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.GERAKAN);
+    this.setTooltip('Robot terus maju sampai sensor menyentuh garis lintasan (atau tepi panggung).');
+    this.setHelpUrl('');
+  },
+};
+
 Blockly.Blocks[BLOCK_TYPES.MOTION_SET_SPEED] = {
   init(this: Blockly.Block) {
     this.appendValueInput('SPEED')
@@ -217,6 +229,21 @@ Blockly.Blocks[BLOCK_TYPES.CONTROL_FOREVER] = {
     this.setNextStatement(false, null);  // tidak ada blok setelah "selamanya"
     this.setColour(COLORS.KONTROL);
     this.setTooltip('Menjalankan blok di dalamnya terus menerus (dibatasi sistem).');
+    this.setHelpUrl('');
+  },
+};
+
+Blockly.Blocks[BLOCK_TYPES.CONTROL_REPEAT_UNTIL] = {
+  init(this: Blockly.Block) {
+    this.appendValueInput('CONDITION')
+      .setCheck('Boolean')
+      .appendField('Ulangi sampai');
+    this.appendStatementInput('DO').appendField('lakukan');
+    this.setInputsInline(true);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(COLORS.KONTROL);
+    this.setTooltip('Mengulang blok di dalamnya terus menerus sampai kondisi terpenuhi (benar).');
     this.setHelpUrl('');
   },
 };

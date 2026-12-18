@@ -6,8 +6,8 @@
  * Satuan: pixel (1 langkah = PIXELS_PER_STEP pixel)
  */
 
-import type { RobotState, ArenaState, Obstacle, Line, SimulatorLog, ArenaMode, CharacterId, CostumeId } from '../../types/robokreasi';
-import { CHARACTERS, VALID_CHARACTERS, VALID_COSTUMES } from './characters';
+import type { RobotState, ArenaState, Obstacle, Line, SimulatorLog, ArenaMode, CharacterId, CostumeId, AccessoryId, TrailPoint } from '../../types/robokreasi';
+import { ACCESSORIES, CHARACTERS, VALID_ACCESSORIES, VALID_CHARACTERS, VALID_COSTUMES, toggleAccessorySelection } from './characters';
 import { ev3UsbClient, computeSteeringSpeeds, clampSpeed } from '../../lib/ev3UsbClient';
 
 // ─── Konstanta Fisika ─────────────────────────────────────────────────────────
@@ -23,6 +23,7 @@ const BASE_ANIMATION_MS = 300;     // durasi animasi dasar per langkah pada spee
 export interface SimulationState {
   robot: RobotState;
   arena: ArenaState;
+  trail: TrailPoint[];
   displayText: string;
   logs: SimulatorLog[];
   errorMessage: string | null;
@@ -160,9 +161,11 @@ export class RobotSimulator {
         isMoving: false,
         character: 'robo',
         costume: 'default',
+        accessories: [],
         size: 100,
       },
       arena: initialArena,
+      trail: [{ x: initialArena.width / 2, y: initialArena.height / 2 }],
       displayText: '',
       logs: [],
       errorMessage: null,
@@ -186,8 +189,10 @@ export class RobotSimulator {
         isMoving: false,
         character: this.state.robot.character ?? 'robo',
         costume: 'default',
+        accessories: this.state.robot.accessories ?? [],
         size: 100,
       },
+      trail: [{ x: this.state.arena.width / 2, y: this.state.arena.height / 2 }],
       displayText: '',
       logs: [],
       errorMessage: null,
@@ -198,6 +203,101 @@ export class RobotSimulator {
   /** Memperbarui arena (dari props backend) */
   setArena(arena: ArenaState) {
     this.state = { ...this.state, arena };
+    this.emitUpdate();
+  }
+
+  /** Menambahkan kotak rintangan baru di posisi (x, y) pada kanvas arena */
+  addObstacle(centerX: number, centerY: number): Obstacle | null {
+    const obsWidth = 56;
+    const obsHeight = 42;
+    const x = Math.max(8, Math.min(this.state.arena.width - obsWidth - 8, Math.round(centerX - obsWidth / 2)));
+    const y = Math.max(8, Math.min(this.state.arena.height - obsHeight - 8, Math.round(centerY - obsHeight / 2)));
+
+    const newObs: Obstacle = {
+      id: `obs_custom_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      x,
+      y,
+      width: obsWidth,
+      height: obsHeight,
+    };
+
+    // Hindari menaruh rintangan tepat menimpa posisi robot saat ini
+    if (isRobotCollidingWithObstacle(this.state.robot.x, this.state.robot.y, newObs)) {
+      return null;
+    }
+
+    this.state = {
+      ...this.state,
+      arena: {
+        ...this.state.arena,
+        obstacles: [...this.state.arena.obstacles, newObs],
+      },
+    };
+    this.addLog(`Rintangan ditambahkan di (${x}, ${y})`, 'info');
+    this.emitUpdate();
+    return newObs;
+  }
+
+  /** Menghapus rintangan tertentu dari kanvas arena */
+  removeObstacle(id: string): void {
+    const filtered = this.state.arena.obstacles.filter((o) => o.id !== id);
+    if (filtered.length === this.state.arena.obstacles.length) return;
+    this.state = {
+      ...this.state,
+      arena: {
+        ...this.state.arena,
+        obstacles: filtered,
+      },
+    };
+    this.addLog('Rintangan dihapus dari arena', 'info');
+    this.emitUpdate();
+  }
+
+  /** Menambahkan garis lintasan baru di antara dua titik pada kanvas arena */
+  addLine(x1: number, y1: number, x2: number, y2: number): Line | null {
+    const cx1 = Math.max(8, Math.min(this.state.arena.width - 8, Math.round(x1)));
+    const cy1 = Math.max(8, Math.min(this.state.arena.height - 8, Math.round(y1)));
+    const cx2 = Math.max(8, Math.min(this.state.arena.width - 8, Math.round(x2)));
+    const cy2 = Math.max(8, Math.min(this.state.arena.height - 8, Math.round(y2)));
+
+    if (Math.hypot(cx2 - cx1, cy2 - cy1) < 10) {
+      return null;
+    }
+
+    const newLine: Line = {
+      id: `line_custom_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      x1: cx1,
+      y1: cy1,
+      x2: cx2,
+      y2: cy2,
+      color: '#000000',
+      width: 6,
+    };
+
+    this.state = {
+      ...this.state,
+      arena: {
+        ...this.state.arena,
+        lines: [...this.state.arena.lines, newLine],
+      },
+    };
+    this.addLog(`Garis lintasan ditambahkan (${cx1},${cy1}) → (${cx2},${cy2})`, 'info');
+    this.emitUpdate();
+    return newLine;
+  }
+
+  /** Menghapus garis lintasan tertentu dari kanvas arena */
+  removeLine(id: string): void {
+    const filtered = this.state.arena.lines.filter((l) => l.id !== id);
+    if (filtered.length === this.state.arena.lines.length) return;
+    this.state = {
+      ...this.state,
+      arena: {
+        ...this.state.arena,
+        lines: filtered,
+      },
+    };
+    this.addLog('Garis lintasan dihapus dari arena', 'info');
     this.emitUpdate();
   }
 
@@ -359,7 +459,7 @@ export class RobotSimulator {
     this.emitUpdate();
   }
 
-  /** Mengubah karakter aktif di panggung simulator (misal: 'robo' atau 'bambang') */
+  /** Mengubah karakter aktif di panggung simulator (misal: 'robo', 'bambang', atau 'ev3') */
   aturKarakter(karakter: string): void {
     const selected: CharacterId = VALID_CHARACTERS.includes(karakter as CharacterId)
       ? (karakter as CharacterId)
@@ -370,6 +470,33 @@ export class RobotSimulator {
       robot: { ...this.state.robot, character: selected },
     };
     this.addLog(`✨ Karakter diganti ke: ${charName}`, 'info');
+    this.emitUpdate();
+  }
+
+  /** Pasang atau lepas aksesoris pada karakter aktif */
+  toggleAksesoris(aksesoris: AccessoryId): void {
+    if (!VALID_ACCESSORIES.includes(aksesoris)) return;
+    const current = this.state.robot.accessories ?? [];
+    const next = toggleAccessorySelection(current, aksesoris);
+    const installed = next.includes(aksesoris);
+    this.state = {
+      ...this.state,
+      robot: { ...this.state.robot, accessories: next },
+    };
+    this.addLog(
+      `${installed ? '🎩 Pasang' : '❌ Lepas'} aksesoris: ${ACCESSORIES[aksesoris].name}`,
+      'info'
+    );
+    this.emitUpdate();
+  }
+
+  /** Mengatur daftar aksesoris secara langsung (misal saat impor proyek) */
+  aturAksesoris(aksesorisList: AccessoryId[]): void {
+    const valid = aksesorisList.filter((id) => VALID_ACCESSORIES.includes(id));
+    this.state = {
+      ...this.state,
+      robot: { ...this.state.robot, accessories: valid },
+    };
     this.emitUpdate();
   }
 
@@ -436,6 +563,62 @@ export class RobotSimulator {
     this.state = {
       ...this.state,
       robot: { ...this.state.robot, speed },
+    };
+    this.emitUpdate();
+  }
+
+  /** Maju perlahan sampai sensor menyentuh garis lintasan (atau tepi arena) */
+  async majuSampaiGaris(): Promise<void> {
+    const { dx, dy } = angleToVector(this.state.robot.angle);
+    const stepPx = 10;
+    const maxSteps = 80;
+    const frameDelayMs = Math.max(25, Math.round(140 * (5 / this.state.robot.speed)));
+
+    this.state = {
+      ...this.state,
+      robot: { ...this.state.robot, isMoving: true },
+    };
+    this.emitUpdate();
+
+    let foundLine = this.cekGaris();
+    for (let i = 0; i < maxSteps && !foundLine; i++) {
+      const nextX = this.state.robot.x + dx * stepPx;
+      const nextY = this.state.robot.y + dy * stepPx;
+
+      // Hentikan aman jika menyentuh tepi panggung
+      if (
+        nextX < ROBOT_RADIUS ||
+        nextX > this.state.arena.width - ROBOT_RADIUS ||
+        nextY < ROBOT_RADIUS ||
+        nextY > this.state.arena.height - ROBOT_RADIUS
+      ) {
+        this.addLog('Mencapai tepi panggung sebelum menemukan garis', 'warn');
+        break;
+      }
+
+      this.state = {
+        ...this.state,
+        robot: {
+          ...this.state.robot,
+          x: nextX,
+          y: nextY,
+          costume: i % 2 === 0 ? 'walk_right' : 'walk_left',
+        },
+      };
+      this.emitUpdate();
+
+      if (this.cekGaris()) {
+        foundLine = true;
+        this.addLog('Robot menemukan garis lintasan', 'info');
+        break;
+      }
+
+      await this.sleep(frameDelayMs);
+    }
+
+    this.state = {
+      ...this.state,
+      robot: { ...this.state.robot, isMoving: false },
     };
     this.emitUpdate();
   }
@@ -668,6 +851,13 @@ export class RobotSimulator {
   // ─── Utilitas Internal ───────────────────────────────────────────────────
 
   private emitUpdate() {
+    // Rekam titik jejak otomatis setiap kali posisi robot berpindah
+    const { x, y } = this.state.robot;
+    const last = this.state.trail[this.state.trail.length - 1];
+    if (!last || Math.hypot(x - last.x, y - last.y) >= 1) {
+      const nextTrail = [...this.state.trail.slice(-499), { x, y }];
+      this.state = { ...this.state, trail: nextTrail };
+    }
     // Kirim snapshot state yang immutable
     this.onUpdate({ ...this.state });
   }
@@ -743,10 +933,13 @@ export function createChallengeArena(
   const lines: Line[] =
     mode === 'lines' || mode === 'both'
       ? [
-          // Garis tengah horizontal
-          { id: 'line1', x1: 50, y1: 200, x2: 450, y2: 200, color: '#000000', width: 6 },
-          // Garis vertikal kecil
-          { id: 'line2', x1: 250, y1: 200, x2: 250, y2: 350, color: '#000000', width: 6 },
+          // Jalur kotak tertutup (kelipatan 40px dari titik awal 250, 200)
+          { id: 'line_top', x1: 130, y1: 80, x2: 370, y2: 80, color: '#000000', width: 6 },
+          { id: 'line_right', x1: 370, y1: 80, x2: 370, y2: 320, color: '#000000', width: 6 },
+          { id: 'line_bottom', x1: 370, y1: 320, x2: 130, y2: 320, color: '#000000', width: 6 },
+          { id: 'line_left', x1: 130, y1: 320, x2: 130, y2: 80, color: '#000000', width: 6 },
+          // Garis tengah vertikal dari titik awal robot menuju jalur atas
+          { id: 'line_center', x1: 250, y1: 80, x2: 250, y2: 320, color: '#000000', width: 6 },
         ]
       : [];
 

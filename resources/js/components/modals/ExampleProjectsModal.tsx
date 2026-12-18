@@ -1,6 +1,5 @@
 /**
- * RoboKreasi — Modal Contoh Proyek
- * Mengacu pada desain Figma: "Contoh Proyek • Lima latihan.png" & "Workspace • Contoh Proyek.png"
+ * RoboNusa — Modal Contoh Proyek
  */
 
 import React, { useState } from 'react';
@@ -11,6 +10,7 @@ interface ExampleProjectsModalProps {
   projects: ExampleProject[];
   onClose: () => void;
   onSelectProject: (project: ExampleProject) => void;
+  isDarkMode?: boolean;
 }
 
 export const ExampleProjectsModal: React.FC<ExampleProjectsModalProps> = ({
@@ -18,6 +18,7 @@ export const ExampleProjectsModal: React.FC<ExampleProjectsModalProps> = ({
   projects,
   onClose,
   onSelectProject,
+  isDarkMode = false,
 }) => {
   const [selectedProject, setSelectedProject] = useState<ExampleProject | null>(
     projects.length > 0 ? projects[0] : null
@@ -32,7 +33,6 @@ export const ExampleProjectsModal: React.FC<ExampleProjectsModalProps> = ({
     }
   };
 
-  // Helper mapping tag topik latihan sesuai Figma
   const getTopicTag = (project: ExampleProject): string => {
     if (project.slug.includes('jalur')) return 'Percabangan';
     if (project.slug.includes('rintangan')) return 'Kontrol & sensor';
@@ -43,30 +43,46 @@ export const ExampleProjectsModal: React.FC<ExampleProjectsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border border-gray-100 flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150 text-left">
-        {/* Header Modal Sesuai Figma */}
-        <div className="p-6 pb-4 flex items-start justify-between border-b border-gray-100">
+    <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4 backdrop-blur-xs">
+      <div
+        className={`rounded-2xl shadow-xl max-w-4xl w-full overflow-hidden border flex flex-col max-h-[90vh] text-left ${
+          isDarkMode
+            ? 'bg-[#182235] border-slate-700 text-slate-100'
+            : 'bg-white border-slate-200 text-slate-900'
+        }`}
+      >
+        {/* Header */}
+        <div
+          className={`px-6 py-4 flex items-start justify-between border-b ${
+            isDarkMode ? 'border-slate-700' : 'border-slate-200'
+          }`}
+        >
           <div>
-            <h2 className="text-xl font-black text-gray-950 tracking-tight">
-              Contoh Proyek
-            </h2>
-            <p className="text-xs text-gray-500 mt-1">
-              Pilih satu latihan. Pelajari tujuannya, lalu susun dan ubah blok di ruang pemrograman.
+            <h2 className="text-lg font-extrabold tracking-tight">Contoh Proyek</h2>
+            <p className={`text-xs mt-0.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+              Pilih satu latihan untuk dimuat ke ruang pemrograman.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-700 font-bold transition-colors cursor-pointer"
+            className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold transition-colors cursor-pointer ${
+              isDarkMode
+                ? 'text-slate-400 hover:bg-slate-700 hover:text-slate-100'
+                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+            }`}
             title="Tutup"
           >
             ✕
           </button>
         </div>
 
-        {/* Grid Kartu Proyek Sesuai Figma */}
-        <div className="p-6 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 bg-slate-50/50">
+        {/* Grid Proyek */}
+        <div
+          className={`p-5 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 ${
+            isDarkMode ? 'bg-[#111827]' : 'bg-slate-50'
+          }`}
+        >
           {projects.map((project) => {
             const isSelected = selectedProject?.id === project.id;
             const topic = getTopicTag(project);
@@ -75,43 +91,52 @@ export const ExampleProjectsModal: React.FC<ExampleProjectsModalProps> = ({
               <div
                 key={project.id}
                 onClick={() => setSelectedProject(project)}
-                className={`flex flex-col justify-between p-5 rounded-3xl border-2 transition-all cursor-pointer bg-white text-left ${
+                className={`flex flex-col justify-between p-4 rounded-xl border-2 transition-colors cursor-pointer text-left ${
                   isSelected
-                    ? 'border-[#37BD71] bg-[#E8F8F0]/30 shadow-md ring-2 ring-[#37BD71]/30'
-                    : 'border-gray-200/90 hover:border-[#37BD71]/50 shadow-2xs hover:shadow-xs'
+                    ? isDarkMode
+                      ? 'border-emerald-500 bg-emerald-950/35'
+                      : 'border-emerald-600 bg-emerald-50/50'
+                    : isDarkMode
+                      ? 'border-slate-700 bg-[#182235] hover:border-slate-500'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
                 }`}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#E8F8F0] border border-[#37BD71]/30 text-[#1E7341] flex items-center justify-center flex-shrink-0">
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.2">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-                      </svg>
-                    </div>
-                    <span className="text-[11px] font-bold text-[#1E7341] bg-[#E8F8F0] px-2.5 py-1 rounded-full border border-[#37BD71]/30">
-                      {topic}
-                    </span>
-                  </div>
+                  <span
+                    className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md mb-2.5 ${
+                      isDarkMode
+                        ? 'bg-slate-800 text-emerald-300'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {topic}
+                  </span>
 
-                  <h3 className="font-extrabold text-sm text-gray-950 leading-snug">
-                    {project.name}
-                  </h3>
-                  <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
+                  <h3 className="font-bold text-sm leading-snug">{project.name}</h3>
+                  <p
+                    className={`text-xs mt-1.5 leading-relaxed ${
+                      isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                    }`}
+                  >
                     {project.description}
                   </p>
                 </div>
 
-                <div className="pt-4 mt-3 border-t border-gray-100 flex items-center justify-between">
-                  <span className="text-[11px] text-gray-400 font-medium">
-                    Latihan robotika • {project.difficulty ? (project.difficulty.charAt(0).toUpperCase() + project.difficulty.slice(1)) : 'Pemula'}
+                <div
+                  className={`pt-3 mt-3 border-t flex items-center justify-between text-[11px] ${
+                    isDarkMode ? 'border-slate-700/80' : 'border-slate-100'
+                  }`}
+                >
+                  <span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>
+                    {project.difficulty
+                      ? project.difficulty.charAt(0).toUpperCase() + project.difficulty.slice(1)
+                      : 'Pemula'}
                   </span>
                   {isSelected ? (
-                    <span className="text-xs font-bold text-[#1E7341] flex items-center gap-1">
-                      ✓ Contoh dipilih
-                    </span>
+                    <span className="font-bold text-emerald-600">Dipilih</span>
                   ) : (
-                    <span className="text-xs font-bold text-[#37BD71] hover:underline">
-                      Pilih contoh
+                    <span className={isDarkMode ? 'text-slate-400 font-semibold' : 'text-slate-600 font-semibold'}>
+                      Pilih
                     </span>
                   )}
                 </div>
@@ -120,20 +145,31 @@ export const ExampleProjectsModal: React.FC<ExampleProjectsModalProps> = ({
           })}
         </div>
 
-        {/* Warning Callout Sesuai Figma */}
-        <div className="px-6 py-3 bg-amber-50/80 border-t border-b border-amber-200/60 flex items-center gap-2.5 text-xs text-amber-900">
-          <span className="text-sm">ⓘ</span>
-          <span>
-            Contoh akan mengganti isi kanvas. Jika ada perubahan yang belum disimpan, konfirmasi diperlukan sebelum mengganti contoh.
-          </span>
+        {/* Catatan */}
+        <div
+          className={`px-6 py-2.5 border-t text-xs ${
+            isDarkMode
+              ? 'bg-slate-800/60 border-slate-700 text-slate-300'
+              : 'bg-amber-50/70 border-amber-200/70 text-amber-900'
+          }`}
+        >
+          Memuat contoh proyek akan mengganti blok yang ada di kanvas saat ini.
         </div>
 
-        {/* Footer Modal Sesuai Figma */}
-        <div className="p-4 px-6 flex items-center justify-end gap-3 bg-white">
+        {/* Footer */}
+        <div
+          className={`px-6 py-3.5 border-t flex items-center justify-end gap-2.5 ${
+            isDarkMode ? 'border-slate-700 bg-[#182235]' : 'border-slate-200 bg-white'
+          }`}
+        >
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 transition-colors cursor-pointer"
+            className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+              isDarkMode
+                ? 'text-slate-200 bg-slate-800 border-slate-600 hover:bg-slate-700'
+                : 'text-slate-700 bg-white border-slate-300 hover:bg-slate-50'
+            }`}
           >
             Batal
           </button>
@@ -141,9 +177,9 @@ export const ExampleProjectsModal: React.FC<ExampleProjectsModalProps> = ({
             type="button"
             onClick={handleConfirm}
             disabled={!selectedProject}
-            className="px-6 py-2.5 bg-[#37BD71] hover:bg-[#2CA360] active:bg-[#1E7341] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-md transition-colors shadow-[#37BD71]/20 cursor-pointer"
+            className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
           >
-            Gunakan contoh
+            Gunakan Contoh
           </button>
         </div>
       </div>
