@@ -6,4 +6,402 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-robonusa: #37BD71;
+    --color-robonusa-dark: #2CA360;
+    --color-robonusa-darker: #1E7341;
+    --color-robonusa-light: #E8F8F0;
+    --color-robonusa-lighter: #F2FBF6;
+}
+
+/* 
+ * Perbaikan untuk Tailwind preflight yang mengatur `svg { display: block; }`.
+ * Blockly menggunakan atribut SVG `display="none"` untuk menyembunyikan scrollbar flyout
+ * dan elemen internal lainnya. Aturan CSS di bawah memastikan atribut tersebut tidak
+ * tertimpa oleh stylesheet Tailwind.
+ */
+svg[display="none"],
+g[display="none"],
+[display="none"] {
+    display: none !important;
+}
+
+.blocklyFlyoutScrollbar[display="none"],
+.blocklyScrollbarVertical[display="none"],
+.blocklyScrollbarHorizontal[display="none"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+}
+
+/* ─── Penyesuaian Desain Blok & Toolbox Sesuai Figma Racero Scratch ("media_1793274976879_5060280a.png") ─── */
+
+/* Rail Kategori Kiri (Sempit, Rapi, Abu-Abu Muda #F8FAFC) */
+.blocklyToolboxDiv {
+    background-color: #F8FAFC !important;
+    border-right: 1px solid #E2E8F0 !important;
+    width: 74px !important;
+    min-width: 74px !important;
+    max-width: 74px !important;
+    padding: 8px 3px !important;
+    box-shadow: none !important;
+    user-select: none;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+}
+
+.blocklyToolboxContents {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 2px 0 !important;
+}
+
+.blocklyToolboxCategoryContainer {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+}
+
+/* Setiap Baris Kategori: Ditumpuk Vertikal (Icon Squircle di atas, Teks di bawah) */
+.blocklyToolboxCategory {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 64px !important;
+    width: 66px !important;
+    border-radius: 12px !important;
+    margin: 1px auto !important;
+    padding: 6px 2px !important;
+    background: transparent !important;
+    background-color: transparent !important; /* Timpa inline style dari setSelected */
+    border: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+    position: relative !important;
+    box-sizing: border-box !important;
+}
+
+.blocklyToolboxCategory:hover {
+    background-color: #F1F5F9 !important;
+}
+
+/* Row Content Wrapper: center vertical stack */
+.blocklyTreeRowContentContainer {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    gap: 4px !important;
+}
+
+/* Icon Squircle Kategori (Sesuai Screenshot Figma) */
+.category-icon-squircle {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+    flex-shrink: 0 !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+/* Sembunyikan icon bawaan jika ada */
+.blocklyToolboxCategoryIcon:empty {
+    display: none !important;
+}
+
+/* Label Teks Kategori di Bawah Icon */
+.blocklyToolboxCategoryLabel {
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: #64748B !important;
+    letter-spacing: -0.01em !important;
+    padding: 0 !important;
+    line-height: normal !important;
+    text-align: center !important;
+    max-width: 62px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    display: block !important;
+}
+
+/* Saat Kategori Dipilih: Latar Belakang Pill Lembut #E8F8F0 & Teks Hijau RoboNusa #1E7341 */
+.blocklyToolboxCategory.blocklyToolboxSelected,
+.blocklyToolboxSelected {
+    background-color: #E8F8F0 !important;
+    border-radius: 12px !important;
+}
+
+.blocklyToolboxCategory.blocklyToolboxSelected .blocklyToolboxCategoryLabel,
+.blocklyToolboxSelected .blocklyToolboxCategoryLabel {
+    color: #1E7341 !important;
+    font-weight: 700 !important;
+}
+
+.blocklyToolboxCategory.blocklyToolboxSelected .category-icon-squircle {
+    box-shadow: 0 3px 8px rgba(55, 189, 113, 0.45) !important;
+    transform: scale(1.04);
+}
+
+/* Flyout (Laci Palet Blok Sebelah Kanan Rail) Sesuai Figma */
+.blocklyFlyoutBackground {
+    fill: #FFFFFF !important;
+    fill-opacity: 1 !important;
+    stroke: #E2E8F0 !important;
+    stroke-width: 1px !important;
+}
+
+/* Shadow block (seperti input parameter angka [ 10 ] cm) agar tampil sebagai pill putih berbingkai abu-abu sesuai Figma */
+.blocklyFlyout .blocklyShadow > .blocklyPath,
+.blocklyWorkspace .blocklyShadow > .blocklyPath {
+    fill: #FFFFFF !important;
+    stroke: #CBD5E1 !important;
+    stroke-width: 1.5px !important;
+}
+
+.blocklyFlyout .blocklyShadow .blocklyText,
+.blocklyWorkspace .blocklyShadow .blocklyText {
+    fill: #0F172A !important;
+    font-weight: 800 !important;
+}
+
+/* Tipografi Header pada Flyout */
+.flyout-title {
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    fill: #1E7341 !important;
+}
+
+.flyout-subtitle {
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    fill: #64748B !important;
+}
+
+.flyout-tip {
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    fill: #64748B !important;
+}
+
+/* Tipografi pada Blok */
+.blocklyText {
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em !important;
+    fill: #FFFFFF;
+}
+
+/* Field Input Parameter Angka/Teks pada Blok (Pill Putih Modern Figma) */
+.blocklyEditableText rect,
+.blocklyFieldRect {
+    fill: #FFFFFF !important;
+    fill-opacity: 1 !important;
+    rx: 6px !important;
+    ry: 6px !important;
+    stroke: rgba(0, 0, 0, 0.15) !important;
+    stroke-width: 1px !important;
+}
+
+.blocklyEditableText text,
+.blocklyFieldRect + text {
+    fill: #0F172A !important;
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, monospace !important;
+    font-weight: 700 !important;
+    font-size: 12px !important;
+}
+
+/* Dropdown Field */
+.blocklyDropdownText {
+    fill: #0F172A !important;
+    font-weight: 700 !important;
+}
+
+/* Efek Seleksi Blok */
+.blocklySelected > .blocklyPath {
+    stroke: #37BD71 !important;
+    stroke-width: 2.5px !important;
+    filter: drop-shadow(0 2px 6px rgba(55, 189, 113, 0.45)) !important;
+}
+
+/* Scrollbar Blockly */
+.blocklyScrollbarHandle {
+    fill: #CBD5E1 !important;
+    rx: 4px !important;
+    ry: 4px !important;
+}
+
+.blocklyScrollbarHandle:hover {
+    fill: #94A3B8 !important;
+}
+
+/* Tombol Tempat Sampah & Zoom */
+.blocklyTrash {
+    opacity: 0.75;
+    transition: opacity 0.2s ease;
+}
+
+.blocklyTrash:hover {
+    opacity: 1;
+}
+
+.blocklyZoom {
+    opacity: 0.85;
+    transition: opacity 0.15s ease;
+}
+
+.blocklyZoom:hover {
+    opacity: 1;
+}
+
+/* ─── Mode Gelap Soft Slate (Nyaman di Mata & Konsisten) ─── */
+.dark .blocklyToolbox,
+.dark .blocklyToolboxDiv {
+    background-color: #182235 !important;
+    border-right-color: #293548 !important;
+}
+
+.dark .blocklyToolboxCategory:hover {
+    background-color: #243249 !important;
+}
+
+.dark .blocklyToolboxCategoryLabel {
+    color: #CBD5E1 !important;
+}
+
+.dark .blocklyToolboxCategory.blocklyToolboxSelected,
+.dark .blocklyToolboxSelected {
+    background-color: #134E3A !important;
+}
+
+.dark .blocklyToolboxCategory.blocklyToolboxSelected .blocklyToolboxCategoryLabel,
+.dark .blocklyToolboxSelected .blocklyToolboxCategoryLabel {
+    color: #6EE7B7 !important;
+}
+
+.dark .blocklyFlyoutBackground {
+    fill: #141E30 !important;
+    stroke: #293548 !important;
+}
+
+.dark .blocklyMainBackground {
+    fill: #111827 !important;
+}
+
+.dark pattern[id^="blocklyGridPattern"] line,
+.dark pattern[id^="blocklyGridPattern"] rect,
+.dark pattern[id^="blocklyGridPattern"] circle {
+    stroke: #26354D !important;
+    fill: #26354D !important;
+}
+
+.dark .blocklyScrollbarHandle {
+    fill: #334155 !important;
+}
+
+.dark .blocklyScrollbarHandle:hover {
+    fill: #475569 !important;
+}
+
+.dark .blocklyZoom,
+.dark .blocklyTrash {
+    filter: brightness(1.35) contrast(0.9);
+}
+
+.dark .flyout-title {
+    fill: #6EE7B7 !important;
+}
+
+.dark .flyout-subtitle,
+.dark .flyout-tip {
+    fill: #94A3B8 !important;
+}
+
+/* ─── Animasi Demo Visual Panduan Interaktif ─── */
+@keyframes tourDragBlock {
+    0%, 12% { transform: translate(0px, 0px); }
+    45%, 78% { transform: translate(118px, 14px); }
+    92%, 100% { transform: translate(0px, 0px); }
+}
+
+@keyframes tourSnapGlow {
+    0%, 44% { opacity: 0; }
+    50%, 75% { opacity: 1; }
+    85%, 100% { opacity: 0; }
+}
+
+@keyframes tourFlagPulse {
+    0%, 15% { transform: scale(1); }
+    22% { transform: scale(0.88); }
+    30%, 100% { transform: scale(1); }
+}
+
+@keyframes tourRobotDrive {
+    0%, 24% { transform: translate(0px, 0px); }
+    44% { transform: translate(0px, -46px); }
+    64% { transform: translate(64px, -46px); }
+    84% { transform: translate(64px, 0px); }
+    96%, 100% { transform: translate(0px, 0px); }
+}
+
+@keyframes tourTrailDraw {
+    0%, 24% { stroke-dashoffset: 220; }
+    84% { stroke-dashoffset: 0; }
+    96%, 100% { stroke-dashoffset: 220; }
+}
+
+@keyframes tourUsbPacket {
+    0% { transform: translateX(0px); opacity: 0; }
+    15% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { transform: translateX(104px); opacity: 0; }
+}
+
+@keyframes tourCodeHighlight {
+    0%, 30% { transform: translateY(0px); }
+    35%, 65% { transform: translateY(18px); }
+    70%, 100% { transform: translateY(36px); }
+}
+
+.tour-drag-block {
+    animation: tourDragBlock 3.8s ease-in-out infinite;
+}
+
+.tour-snap-glow {
+    animation: tourSnapGlow 3.8s ease-in-out infinite;
+}
+
+.tour-flag-pulse {
+    animation: tourFlagPulse 4s ease-in-out infinite;
+    transform-origin: center;
+}
+
+.tour-robot-drive {
+    animation: tourRobotDrive 4s ease-in-out infinite;
+}
+
+.tour-trail-draw {
+    stroke-dasharray: 220;
+    animation: tourTrailDraw 4s ease-in-out infinite;
+}
+
+.tour-usb-packet {
+    animation: tourUsbPacket 2.2s linear infinite;
+}
+
+.tour-code-highlight {
+    animation: tourCodeHighlight 3.2s ease-in-out infinite;
 }
