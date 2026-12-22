@@ -7,6 +7,8 @@ import {
   getEv3PortMask,
   clampSpeed,
   computeSteeringSpeeds,
+  computeEv3TurnMotorSteps,
+  computeEv3TurnSyncValue,
   buildEv3DirectCommandPacket,
 } from '../lib/ev3UsbClient';
 
@@ -54,5 +56,20 @@ describe('ev3UsbClient helpers', () => {
     expect(packet[4]).toBe(0x80);
     // Bytecode dimulai di index 7
     expect(Array.from(packet.slice(7, 11))).toEqual(bytecode);
+  });
+
+  it('harus menghitung langkah motor belok EV3 dengan rasio terkalibrasi (90° -> 333 steps, 180° -> 666 steps)', () => {
+    expect(computeEv3TurnMotorSteps(90)).toBe(333);
+    expect(computeEv3TurnMotorSteps(180)).toBe(666);
+    expect(computeEv3TurnMotorSteps(-90)).toBe(333);
+    expect(computeEv3TurnMotorSteps(1)).toBe(10);
+    expect(computeEv3TurnMotorSteps(2000)).toBe(Math.round(1080 * 3.7));
+  });
+
+  it('harus membalik nilai turn StepSync jika port kiri > port kanan (mis. Kiri=D, Kanan=C)', () => {
+    expect(computeEv3TurnSyncValue('B', 'C', 'right')).toBe(200);
+    expect(computeEv3TurnSyncValue('B', 'C', 'left')).toBe(-200);
+    expect(computeEv3TurnSyncValue('D', 'C', 'right')).toBe(-200);
+    expect(computeEv3TurnSyncValue('D', 'C', 'left')).toBe(200);
   });
 });

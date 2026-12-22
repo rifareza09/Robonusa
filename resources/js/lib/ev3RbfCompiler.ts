@@ -6,7 +6,12 @@
 
 import * as Blockly from 'blockly';
 import { BLOCK_TYPES } from '../types/robokreasi';
-import { clampSpeed, computeSteeringSpeeds, getEv3PortMask } from './ev3UsbClient';
+import {
+  clampSpeed,
+  computeEv3TurnMotorSteps,
+  computeSteeringSpeeds,
+  getEv3PortMask,
+} from './ev3UsbClient';
 
 // Opcode VM EV3 (lms2012)
 const OP_OBJECT_END = 0x0a;
@@ -17,7 +22,7 @@ const OP_OUTPUT_STOP = 0xa3;
 const OP_OUTPUT_SPEED = 0xa5;
 const OP_OUTPUT_START = 0xa6;
 const OP_OUTPUT_READY = 0xaa;
-const OP_OUTPUT_STEP_SYNC = 0xb0;
+const OP_OUTPUT_STEP_SPEED = 0xae;
 
 function lc0(value: number): number {
   return value & 0x3f;
@@ -118,21 +123,32 @@ function emitTurnSyncDegrees(
   direction: 'right' | 'left',
   degrees: number
 ) {
-  const mask = getEv3PortMask(leftPort) | getEv3PortMask(rightPort);
-  if (!mask) return;
+  const leftMask = getEv3PortMask(leftPort);
+  const rightMask = getEv3PortMask(rightPort);
+  const mask = leftMask | rightMask;
+  if (!leftMask || !rightMask || leftMask === rightMask) return;
 
-  const clampedDeg = Math.max(1, Math.min(1080, Math.round(Math.abs(degrees))));
-  const motorSteps = Math.max(10, Math.round(clampedDeg * 2));
-  const turnValue = direction === 'right' ? 200 : -200;
+  const motorSteps = computeEv3TurnMotorSteps(degrees);
+  const leftSpeed = direction === 'right' ? 40 : -40;
+  const rightSpeed = direction === 'right' ? -40 : 40;
 
   bytecode.push(
-    OP_OUTPUT_STEP_SYNC,
+    OP_OUTPUT_STEP_SPEED,
     lc0(0),
-    lc0(mask),
-    ...lc1(40),
-    ...lc2(turnValue),
+    lc0(leftMask),
+    ...lc1(leftSpeed),
+    lc0(0),
     ...lc4(motorSteps),
-    lc0(1) // brake = 1
+    lc0(0),
+    lc0(1),
+    OP_OUTPUT_STEP_SPEED,
+    lc0(0),
+    lc0(rightMask),
+    ...lc1(rightSpeed),
+    lc0(0),
+    ...lc4(motorSteps),
+    lc0(0),
+    lc0(1)
   );
   bytecode.push(OP_OUTPUT_READY, lc0(0), lc0(mask));
 }

@@ -45,6 +45,33 @@ interface WebHIDNavigator {
 export const EV3_VENDOR_ID = 0x0694;
 export const EV3_PRODUCT_ID = 0x0005;
 
+/**
+ * Rasio langkah encoder motor per 1 derajat belok bodi robot EV3 (spin-in-place).
+ * Dikalibrasi dari pengujian robot EV3 fisik: 2 -> ~45°, 4 -> sedikit lewat 90°, 3.7 -> pas ~90°.
+ */
+export const EV3_TURN_STEPS_PER_DEGREE = 3.7;
+
+/** Menghitung jumlah langkah encoder motor EV3 untuk sudut belok (derajat) */
+export function computeEv3TurnMotorSteps(degrees: number): number {
+  const clampedDeg = Math.max(1, Math.min(1080, Math.round(Math.abs(degrees))));
+  return Math.max(10, Math.round(clampedDeg * EV3_TURN_STEPS_PER_DEGREE));
+}
+
+/**
+ * Menghitung nilai turn untuk opOutput_Step_Sync (-200..200) dengan memperhitungkan
+ * urutan bit port di firmware EV3 (A < B < C < D selalu dipetakan sebagai motor1, motor2).
+ */
+export function computeEv3TurnSyncValue(
+  leftPort: string,
+  rightPort: string,
+  direction: 'right' | 'left'
+): number {
+  const base = direction === 'right' ? 200 : -200;
+  const leftMask = getEv3PortMask(leftPort);
+  const rightMask = getEv3PortMask(rightPort);
+  return leftMask > rightMask ? -base : base;
+}
+
 export type Ev3Port = 'A' | 'B' | 'C' | 'D';
 export type Ev3PortGroup = Ev3Port | 'B+C' | 'ALL';
 
@@ -65,7 +92,7 @@ const SYS_CONTINUE_DOWNLOAD = 0x93;
 const OP_OUTPUT_STOP = 0xa3;
 const OP_OUTPUT_SPEED = 0xa5;
 const OP_OUTPUT_START = 0xa6;
-const OP_OUTPUT_STEP_SYNC = 0xb0;
+const OP_OUTPUT_STEP_SPEED = 0xae;
 
 /** Mengubah nama port ('A', 'B', 'B+C', 'ALL') menjadi bitmask EV3 */
 export function getEv3PortMask(port: string): number {
@@ -351,8 +378,8 @@ class Ev3UsbClient {
   }
 
   /**
-   * Memutar robot EV3 menggunakan encoder bawaan motor (opOutput_Step_Sync)
-   * berdasarkan sudut belok dalam derajat.
+   * Memutar robot EV3 menggunakan encoder bawaan motor (opOutput_Step_Speed)
+   * pada masing-masing port kiri dan kanan secara eksplisit.
    */
   async turnSyncDegrees(
     leftPort: string,
@@ -361,21 +388,31 @@ class Ev3UsbClient {
     degrees: number
   ): Promise<void> {
     if (!this.isConnected()) return;
-    const mask = getEv3PortMask(leftPort) | getEv3PortMask(rightPort);
-    if (!mask) return;
+    const leftMask = getEv3PortMask(leftPort);
+    const rightMask = getEv3PortMask(rightPort);
+    if (!leftMask || !rightMask || leftMask === rightMask) return;
 
-    const clampedDeg = Math.max(1, Math.min(1080, Math.round(Math.abs(degrees))));
-    const motorSteps = Math.max(10, Math.round(clampedDeg * 2));
-    const turnValue = direction === 'right' ? 200 : -200;
+    const motorSteps = computeEv3TurnMotorSteps(degrees);
+    const leftSpeed = direction === 'right' ? 40 : -40;
+    const rightSpeed = direction === 'right' ? -40 : 40;
 
     const bytecode = [
-      OP_OUTPUT_STEP_SYNC,
+      OP_OUTPUT_STEP_SPEED,
       lc0(0),
-      lc0(mask),
-      ...lc1(40),
-      ...lc2(turnValue),
+      lc0(leftMask),
+      ...lc1(leftSpeed),
+      lc0(0),
       ...lc4(motorSteps),
-      lc0(1), // brake = 1
+      lc0(0),
+      lc0(1),
+      OP_OUTPUT_STEP_SPEED,
+      lc0(0),
+      lc0(rightMask),
+      ...lc1(rightSpeed),
+      lc0(0),
+      ...lc4(motorSteps),
+      lc0(0),
+      lc0(1),
     ];
     await this.sendBytecode(bytecode);
   }

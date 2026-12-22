@@ -805,8 +805,8 @@ export class RobotSimulator {
       await ev3UsbClient.turnSyncDegrees(leftPort, rightPort, direction, clampedDeg);
     }
 
-    // Animasi rotasi di simulator sekaligus memberi jeda agar StepSync di EV3 selesai
-    const totalMs = Math.max(250, Math.round(clampedDeg * 7));
+    // Animasi rotasi di simulator sekaligus memberi jeda agar StepSync di EV3 selesai sebelum stopAllMotors
+    const totalMs = Math.max(400, Math.round(clampedDeg * 13));
     const frames = Math.max(4, Math.min(30, Math.round(totalMs / 40)));
     const deltaPerFrame = (sign * clampedDeg) / frames;
 

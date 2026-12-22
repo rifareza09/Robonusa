@@ -66,6 +66,40 @@ describe('ev3RbfCompiler', () => {
     expect(result.rbf![result.rbf!.length - 1]).toBe(0x0a);
   });
 
+  it('harus mengompilasi belok kanan 90° (Kiri=D, Kanan=C) dengan OP_OUTPUT_STEP_SPEED (+40 di D, -40 di C, 333 steps)', () => {
+    const workspace = new Blockly.Workspace();
+    const start = workspace.newBlock(BLOCK_TYPES.EVENT_START);
+    const turnRight = workspace.newBlock(BLOCK_TYPES.EV_TURN_RIGHT);
+    turnRight.setFieldValue('D', 'LEFT_PORT');
+    turnRight.setFieldValue('C', 'RIGHT_PORT');
+    const numBlock = workspace.newBlock('math_number');
+    numBlock.setFieldValue('90', 'NUM');
+    turnRight.getInput('DEGREES')!.connection!.connect(numBlock.outputConnection!);
+    start.nextConnection!.connect(turnRight.previousConnection!);
+
+    const result = compileWorkspaceToEv3Rbf(workspace);
+    expect(result.ok).toBe(true);
+    const bytes = Array.from(result.rbf!);
+    const stepSpeedIdx = bytes.indexOf(0xae);
+    expect(stepSpeedIdx).toBeGreaterThanOrEqual(28);
+    // Motor kiri D (0x08) kecepatan +40 (0x28), 333 steps
+    expect(bytes[stepSpeedIdx + 2]).toBe(0x08);
+    expect(bytes[stepSpeedIdx + 4]).toBe(40);
+    const lc4Idx = stepSpeedIdx + 6;
+    expect(bytes[lc4Idx]).toBe(0x83);
+    const steps =
+      bytes[lc4Idx + 1] |
+      (bytes[lc4Idx + 2] << 8) |
+      (bytes[lc4Idx + 3] << 16) |
+      (bytes[lc4Idx + 4] << 24);
+    expect(steps).toBe(333);
+    // Motor kanan C (0x04) kecepatan -40 (0xd8)
+    const secondIdx = stepSpeedIdx + 13;
+    expect(bytes[secondIdx]).toBe(0xae);
+    expect(bytes[secondIdx + 2]).toBe(0x04);
+    expect(bytes[secondIdx + 4]).toBe(0xd8);
+  });
+
   it('harus menolak kompilasi jika tidak ada blok bendera hijau', () => {
     const workspace = new Blockly.Workspace();
     workspace.newBlock(BLOCK_TYPES.EV_MOTOR_STOP);
